@@ -1,0 +1,2552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Esports & Tech Studio | Lesson Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #05001F;
+      --bg-surface: #0f172a;
+      --bg-card: #1e293b;
+      --border: #334155;
+      --accent: #3b82f6;
+      --accent-glow: #60a5fa;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* TOP HEADER & CODE.ORG BUBBLE BAR */
+    header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .brand { font-weight: 800; font-size: 1.05rem; color: var(--accent-glow); }
+    .lesson-badge {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 0.3rem 0.7rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    /* Code.org Progress Bubbles */
+    .bubble-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .bubble {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .bubble.diamond { border-radius: 6px; transform: rotate(45deg); width: 28px; height: 28px; margin: 0 4px; }
+    .bubble.diamond span { transform: rotate(-45deg); }
+    .bubble.active {
+      border-color: var(--accent-glow);
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.5);
+    }
+    .bubble.done {
+      border-color: var(--success);
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--success);
+    }
+
+    .toolbar { display: flex; gap: 0.5rem; }
+    button {
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 0.45rem 0.85rem;
+      font-size: 0.85rem;
+      transition: 0.15s;
+    }
+    button:hover { border-color: var(--accent-glow); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: #2563eb; }
+
+    /* LOGIN / CODE GATE OVERLAY */
+    #gateScreen {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .gate-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    }
+    .gate-card h1 { font-size: 1.4rem; margin-bottom: 0.4rem; }
+    .gate-card p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+    .field { margin-bottom: 1rem; }
+    .field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.35rem; text-transform: uppercase; }
+    .field input {
+      width: 100%;
+      padding: 0.7rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-size: 1rem;
+    }
+    .field input:focus { outline: none; border-color: var(--accent-glow); }
+    .error-msg { color: #f87171; font-size: 0.85rem; margin-bottom: 1rem; display: none; }
+
+    /* MAIN CODE.ORG SPLIT WORKSPACE */
+    #workspace {
+      display: none;
+      flex: 1;
+      grid-template-columns: 42% 58%;
+      min-height: calc(100vh - 62px);
+    }
+    .pane-left {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      padding: 1.75rem;
+      overflow-y: auto;
+    }
+    .pane-right {
+      background: var(--bg-deep);
+      padding: 1.75rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .step-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--accent-glow);
+      margin-bottom: 0.5rem;
+    }
+    .pane-left h2 { font-size: 1.35rem; margin-bottom: 1rem; }
+    .objective-box {
+      background: rgba(59, 130, 246, 0.1);
+      border-left: 3px solid var(--accent);
+      padding: 0.75rem 1rem;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+    .ref-text {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 1rem;
+      border-radius: 8px;
+      line-height: 1.6;
+      font-size: 0.92rem;
+      margin-bottom: 1.25rem;
+    }
+    .video-frame {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+
+    /* INTERACTIVE STUDENT WORK AREA */
+    .work-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .work-card h3 { font-size: 1.05rem; margin-bottom: 0.75rem; color: var(--accent-glow); }
+    textarea, select, input[type="text"] {
+      width: 100%;
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 0.65rem;
+      font-family: inherit;
+      font-size: 0.95rem;
+      margin-top: 0.4rem;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .mc-option {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 0.7rem 0.9rem;
+      border-radius: 8px;
+      margin-top: 0.5rem;
+      cursor: pointer;
+    }
+    .mc-option:hover { border-color: var(--accent-glow); }
+    .scenario-row {
+      padding: 0.85rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .scenario-row:last-child { border-bottom: none; }
+
+    .nav-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+    #scoreBanner {
+      display: none;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid var(--success);
+      color: #6ee7b7;
+      padding: 1rem;
+      border-radius: 8px;
+      margin-top: 1rem;
+      font-weight: 600;
+    }
+
+    /* PROMETHEAN BOARD SLIDE MODE */
+    body.board-mode #workspace { grid-template-columns: 1fr; }
+    body.board-mode .pane-right { display: none; }
+    body.board-mode .pane-left {
+      max-width: 1100px;
+      margin: 0 auto;
+      width: 100%;
+      border: none;
+      padding: 3rem;
+    }
+    body.board-mode .pane-left h2 { font-size: 2.3rem; }
+    body.board-mode .objective-box,
+    body.board-mode .ref-text { font-size: 1.45rem; line-height: 1.65; }
+    .board-timer {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid var(--accent);
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    body.board-mode .board-timer { display: flex; }
+
+    /* PRINT WORKBOOK MODE */
+    @media print {
+      body { background: #fff; color: #000; }
+      header, .nav-footer, #gateScreen, .board-timer, button { display: none !important; }
+      #workspace { display: block !important; }
+      .pane-left, .pane-right {
+        background: #fff !important;
+        color: #000 !important;
+        border: none !important;
+        padding: 0 !important;
+        width: 100% !important;
+      }
+      .work-card, .ref-text, .objective-box {
+        background: #fff !important;
+        border: 1px solid #000 !important;
+        color: #000 !important;
+        page-break-inside: avoid;
+      }
+      textarea {
+        border: 1px solid #000 !important;
+        background: #fff !important;
+        min-height: 90px;
+      }
+      .video-frame { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div style="display:flex; align-items:center; gap:0.75rem;">
+      <span class="brand mono">ESPORTS // STUDIO</span>
+      <span id="activeCodeBadge" class="lesson-badge mono">NO CODE LOADED</span>
+    </div>
+
+    <!-- Code.org Bubble Progress Bar -->
+    <div class="bubble-bar" id="bubbleBar" style="display:none;">
+      <button class="bubble diamond" onclick="goStep(0)" title="1. Bell Ringer"><span>1</span></button>
+      <button class="bubble" onclick="goStep(1)" title="2. Video & Reference">2</button>
+      <button class="bubble" onclick="goStep(2)" title="3. Lab / Workbook">3</button>
+      <button class="bubble" onclick="goStep(3)" title="4. Exit Ticket & Grade">✓</button>
+    </div>
+
+    <div class="toolbar">
+      <button onclick="toggleBoardMode()" id="boardBtn">📺 Board Mode</button>
+      <button onclick="window.print()">🖨️ Print Packet</button>
+      <button onclick="switchAssignment()" id="switchBtn" style="display:none;">Change Code</button>
+    </div>
+  </header>
+
+  <!-- SCREEN 1: EMAIL + ASSIGNMENT CODE GATE -->
+  <main id="gateScreen">
+    <div class="gate-card">
+      <h1>Load Daily Lesson</h1>
+      <p>Enter your school email and today's Assignment Code from Google Classroom or the board.</p>
+      <div id="gateError" class="error-msg">Invalid Assignment Code. Try <strong>U1D1</strong> or <strong>U1D2</strong>.</div>
+      <div class="field">
+        <label for="studentEmail">Student Email</label>
+        <input type="email" id="studentEmail" placeholder="lastname.firstname@school.org" required />
+      </div>
+      <div class="field">
+        <label for="assignmentCode">Assignment Code</label>
+        <input type="text" id="assignmentCode" class="mono" placeholder="e.g., U1D2" style="text-transform:uppercase;" required />
+      </div>
+      <button class="primary" style="width:100%; padding:0.75rem;" onclick="launchLesson()">Start Lesson →</button>
+    </div>
+  </main>
+
+  <!-- SCREEN 2: CODE.ORG SPLIT WORKSPACE -->
+  <main id="workspace">
+    <!-- LEFT PANE: INSTRUCTIONS, VIDEO & SLIDE CONTENT -->
+    <section class="pane-left">
+      <div class="board-timer">
+        <span class="mono" style="font-size:1.2rem; font-weight:700;">⏱️ Pacing Timer: <span id="timerDisplay">05:00</span></span>
+        <div style="display:flex; gap:0.5rem;">
+          <button onclick="setTimer(5)">5m Bell Ringer</button>
+          <button onclick="setTimer(25)">25m Lab</button>
+          <button onclick="toggleTimer()" id="timerToggleBtn">Start</button>
+        </div>
+      </div>
+
+      <span id="stepTag" class="step-tag mono">STEP 1 OF 4 // BELL RINGER</span>
+      <h2 id="lessonTitle">Lesson Title</h2>
+      <div id="objectiveBox" class="objective-box"></div>
+      <div id="leftDynamicContent"></div>
+    </section>
+
+    <!-- RIGHT PANE: INTERACTIVE STUDENT SUBMISSION -->
+    <section class="pane-right">
+      <div id="rightDynamicContent"></div>
+
+      <div>
+        <div id="scoreBanner"></div>
+        <div class="nav-footer">
+          <button onclick="prevStep()" id="prevBtn">← Back</button>
+          <span class="mono" style="font-size:0.8rem; color:var(--text-muted);" id="studentTag"></span>
+          <button class="primary" onclick="nextOrSubmit()" id="nextBtn">Continue →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW
+    // =========================================================================
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyuXMw7XF1NWRS7hJqhwnxeo9M-hnpg-yU7rnKBM2H6mBtxG2aim3gzfZ6k3DT0JTw1CQ/exec";
+
+    // =========================================================================
+    // 2. CURRICULUM DATABASE (Add U1D3 ... U8D90 using this exact format)
+    // =========================================================================
+    const CURRICULUM = {
+      "U1D1": {
+        "unit": "Unit 1",
+        "day": "Day 1",
+        "title": "Course Launch, Lab Onboarding & Digital Citizenship Charter",
+        "objective": "Students will log into lab workstations, establish their standardized Google Drive folder structure, and sign the Esports Digital Citizenship & Eligibility Charter.",
+        "bellRinger": "List 3 jobs behind a live esports broadcast or game studio that do NOT involve being a pro player.",
+        "videoUrl": "https://www.youtube.com/embed/QvyTEx1wyOY",
+        "referenceHTML": "<strong>Standardized Folder & Naming Protocol:</strong><br><br>1. Root Folder: <code class=\"mono\">EsportsTech_LastName_FirstName</code><br>2. Subfolders: <code class=\"mono\">Unit1</code> through <code class=\"mono\">Unit8</code><br>3. File Convention: <code class=\"mono\">LastName_Unit#_ProjectName_v1</code><br><em>Example:</em> <code class=\"mono\">Davis_U1_OnboardingCheck_v1</code>",
+        "labPrompt": "Create your Google Drive folder structure, create a blank Google Doc named Davis_U1_OnboardingCheck_v1, submit the link to Google Classroom, and review/sign the Student Code of Conduct, Eligibility Contract & Media Release.",
+        "driveFilename": "LastName_U1_OnboardingCheck_v1",
+        "exitTicket": [
+          {
+            "q": "Which filename follows the exact class naming convention?",
+            "options": [
+              "OnboardingCheck_Davis_Unit1",
+              "Davis_U1_OnboardingCheck_v1",
+              "Unit1_Davis_Onboarding_Final",
+              "EsportsTech_Davis_v1"
+            ],
+            "correct": 1
+          },
+          {
+            "q": "What is the minimum attendance standard required for lab eligibility?",
+            "options": ["80%", "85%", "90%", "95%"],
+            "correct": 3
+          }
+        ]
+      },
+      "U1D2": {
+        "unit": "Unit 1",
+        "day": "Day 2",
+        "title": "Inside the Machine: CPU, GPU, RAM & Storage",
+        "objective": "Students will distinguish between CPU, GPU, RAM, and NVMe SSD/HDD functions and explain how each affects gaming and live video encoding.",
+        "bellRinger": "Why does a game close or freeze when your computer runs out of RAM, even if you have 500 GB of free hard drive space?",
+        "videoUrl": "https://www.youtube.com/embed/DKGZlaPlVLY",
+        "referenceHTML": "<strong>Student Workbook Section 1.1 — The Desk Analogy:</strong><br><br>- <strong>CPU (The Worker):</strong> Executes game logic, physics, and OS instructions.<br>- <strong>RAM (The Desk Surface):</strong> Ultra-fast temporary workspace for active programs. Full desk = crashes/freezes.<br>- <strong>NVMe SSD / HDD (The Filing Cabinet):</strong> Long-term storage for maps, textures, and Windows.<br>- <strong>GPU (Art & Video Studio):</strong> Renders 3D frames and encodes live OBS video streams.",
+        "labScenarios": [
+          {
+            "prompt": "Scenario A: Game textures look blocky and OBS stream drops frames when encoding.",
+            "options": ["CPU", "GPU", "RAM", "NVMe SSD"],
+            "correct": "GPU"
+          },
+          {
+            "prompt": "Scenario B: Map loading takes 2 minutes on an older desktop.",
+            "options": ["CPU", "GPU", "RAM", "NVMe SSD"],
+            "correct": "NVMe SSD"
+          },
+          {
+            "prompt": "Scenario C: Having Chrome, Discord, and a game open at once causes sudden freezes.",
+            "options": ["CPU", "GPU", "RAM", "NVMe SSD"],
+            "correct": "RAM"
+          }
+        ],
+        "exitTicket": [
+          {
+            "q": "Which component acts as the temporary 'desk surface' for active game data?",
+            "options": ["CPU", "RAM", "NVMe SSD", "GPU"],
+            "correct": 1
+          },
+          {
+            "q": "Which component handles real-time 3D frame rendering and OBS video encoding?",
+            "options": ["GPU", "RAM", "HDD", "Ethernet NIC"],
+            "correct": 0
+          }
+        ]
+      },
+      "U1D3": {
+        "unit": "Unit 1",
+        "day": "Day 3",
+        "title": "Refresh Rate (Hz) vs. Frame Rate (FPS) & Display Bottlenecks",
+        "objective": "Students will calculate effective visible frame rates when pairing high-output GPUs with 60Hz, 144Hz, and 240Hz monitors.",
+        "bellRinger": "Your GPU renders 240 FPS in Rocket League, but your monitor is plugged into an old 60Hz office screen. How many frames per second do your eyes actually see?",
+        "videoUrl": "https://www.youtube.com/embed/e_CbbAbf7gE",
+        "referenceHTML": "<strong>Display & Frame Pacing Reference:</strong><br><br>- <strong>FPS (Frames Per Second):</strong> How many frames the GPU renders each second.<br>- <strong>Refresh Rate (Hz):</strong> How many times per second the monitor updates its image.<br>- <strong>Frame Time Formula:</strong> Frame Time (ms) = 1000 ms / FPS.",
+        "labPrompt": "Inspect Windows Display Settings -> Advanced Display on your workstation to record Refresh Rate (Hz) and Resolution, then complete Workbook Table 1.2 (FPS vs. Hz Bottleneck Matrix and frame time calculations).",
+        "exitTicket": [
+          {
+            "q": "If a GPU renders 240 FPS on a 60Hz monitor, what is the maximum refresh rate the display can show?",
+            "options": ["240 Hz", "144 Hz", "60 Hz", "30 Hz"],
+            "correct": 2
+          },
+          {
+            "q": "What is the formula for frame time in milliseconds?",
+            "options": ["FPS / 1000", "1000 / FPS", "Hz * FPS", "1000 / Hz"],
+            "correct": 1
+          }
+        ]
+      },
+      "U1D4": {
+        "unit": "Unit 1",
+        "day": "Day 4",
+        "title": "OS Power User Shortcuts & Task Manager Diagnostics",
+        "objective": "Students will use Windows keyboard shortcuts (Ctrl+Shift+Esc, Win+Shift+S, Alt+Tab) and Task Manager to inspect live CPU, RAM, GPU, and Disk utilization.",
+        "bellRinger": "A game freezes mid-match and won't let you click the X button. What 3-key shortcut opens Task Manager directly without using the mouse?",
+        "referenceHTML": "<strong>Windows Diagnostic & Capture Shortcuts:</strong><br><br>- <code class=\"mono\">Ctrl + Shift + Esc</code>: Open Task Manager directly.<br>- <code class=\"mono\">Win + Shift + S</code>: Capture a cropped screenshot.<br>- <code class=\"mono\">Alt + Tab</code>: Switch between open windows.",
+        "labPrompt": "Complete the 6-step diagnostic scavenger hunt and paste 4 cropped Win+Shift+S screenshots (CPU, RAM, GPU, Storage) into your Google Doc.",
+        "driveFilename": "LastName_U1_TaskMgrLab_v1",
+        "exitTicket": [
+          {
+            "q": "Which shortcut opens Windows Task Manager directly?",
+            "options": ["Alt + Tab", "Ctrl + Shift + Esc", "Win + Shift + S", "Ctrl + Alt + Del"],
+            "correct": 1
+          },
+          {
+            "q": "Which shortcut opens the screen snipping tool for cropped screenshots?",
+            "options": ["Win + Shift + S", "Ctrl + Shift + T", "Alt + F4", "Win + L"],
+            "correct": 0
+          }
+        ]
+      },
+      "U1D5": {
+        "unit": "Unit 1",
+        "day": "Day 5",
+        "title": "Assignment 1A: Classroom Station Spec Audit",
+        "objective": "Students will audit their assigned workstation's hardware specs and evaluate readiness against official system requirements for Rocket League, GDevelop, and OBS Studio.",
+        "bellRinger": "What is the difference between 'Minimum System Requirements' and 'Recommended System Requirements' when installing broadcast software?",
+        "referenceHTML": "<strong>Station Spec Audit Checklist:</strong><br><br>- Record CPU, GPU, RAM, Storage, and Monitor Hz via Task Manager / dxdiag.<br>- Compare against official Minimum & Recommended specs for <strong>Rocket League</strong>, <strong>GDevelop</strong>, and <strong>OBS Studio</strong>.<br>- Write a 1-paragraph Hardware Readiness Assessment naming the single biggest bottleneck.",
+        "labPrompt": "Complete the Station Spec Audit Table and 1-paragraph readiness assessment on your assigned lab PC, then reset workstation peripherals.",
+        "driveFilename": "LastName_U1_SpecAudit_v1",
+        "exitTicket": [
+          {
+            "q": "What should your Hardware Readiness Assessment identify?",
+            "options": [
+              "Only the monitor's power cable length",
+              "Whether the station meets recommended specs and the single biggest hardware bottleneck",
+              "The price of a new gaming chair",
+              "The default browser homepage"
+            ],
+            "correct": 1
+          }
+        ]
+      },
+      "U1D6": {
+        "unit": "Unit 1",
+        "day": "Day 6",
+        "title": "Account Security (2FA) & Lab Ergonomics (20-20-20 & RSI)",
+        "objective": "Students will configure multi-factor authentication concepts and demonstrate ergonomic posture and visual rest protocols to prevent repetitive strain injury (RSI).",
+        "bellRinger": "If a hacker steals your tournament account password in a data breach, how does an Authenticator App still stop them from logging in?",
+        "referenceHTML": "<strong>2FA Strength & Ergonomics Rules:</strong><br><br>- <strong>Auth Strength (Weakest to Strongest):</strong> Password Only -> SMS 2FA -> TOTP Authenticator App -> Hardware Security Key.<br>- <strong>20-20-20 Rule:</strong> Every 20 minutes, look 20 feet away for 20 seconds.<br>- <strong>RSI Prevention:</strong> Neutral wrist angle, eye-level monitor alignment, and proper chair height.",
+        "labPrompt": "Rank the authentication methods from weakest to strongest and complete the 5-point Workstation Ergonomic Inspection, logging 2 adjustments needed.",
+        "exitTicket": [
+          {
+            "q": "What do the three '20s' stand for in the 20-20-20 Rule?",
+            "options": [
+              "Every 20 min, look 20 ft away for 20 sec",
+              "Every 20 sec, stretch 20 ft for 20 min",
+              "20% brightness, 20 Hz refresh, 20 min break",
+              "20 keys, 20 cm mouse space, 20 deg tilt"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U1D7": {
+        "unit": "Unit 1",
+        "day": "Day 7",
+        "title": "Troubleshooting Methodology - Symptom vs. Root Cause",
+        "objective": "Students will apply a 4-step IT troubleshooting workflow to distinguish surface symptoms from underlying root causes before Lab 1B.",
+        "bellRinger": "A player says: 'My headset is broken, I can't hear anything!' List 3 different root causes that could create that exact same symptom.",
+        "referenceHTML": "<strong>Floor Tech 4-Step Triage Loop:</strong><br><br>1. Verify Physical Layer (cables/power).<br>2. Check OS Settings (audio output, display Hz, network adapter).<br>3. Inspect Resource Load (Task Manager).<br>4. Document Symptom -> Root Cause -> Fix Applied.",
+        "labPrompt": "Working in pairs, complete 5 mock tournament floor tickets by replacing vague fixes with specific technical root causes and solutions.",
+        "exitTicket": [
+          {
+            "q": "Which entry best documents a technical root cause and fix?",
+            "options": [
+              "Fixed the sound",
+              "Windows defaulted audio output to HDMI monitor speakers; switched default playback device to USB Headset",
+              "Restarted stuff until it worked",
+              "Headset had a problem"
+            ],
+            "correct": 1
+          }
+        ]
+      },
+      "U1D8": {
+        "unit": "Unit 1",
+        "day": "Day 8",
+        "title": "Lab 1B - The 'Broken PC' Diagnostic Gauntlet (Unit 1 Project)",
+        "objective": "Working in pairs under a 15-minute tournament clock, students will diagnose and resolve 5 intentional workstation faults and submit a technical 5-Line Troubleshooting Log.",
+        "bellRinger": "Prepare for the 15-minute diagnostic gauntlet by reviewing the 4-step triage loop and how to log Symptom, Root Cause, and Fix Applied.",
+        "referenceHTML": "<strong>Gauntlet Rules (20 Points):</strong><br><br>- Diagnose and fix 5 intentional faults within 15 minutes without rebooting or hardware damage.<br>- Log (1) Symptom, (2) Root Cause, and (3) Fix Applied for each fault.",
+        "labPrompt": "Complete your 15-minute diagnostic wave, coil headset/mouse cables neatly, verify file naming in Unit1, and submit your log.",
+        "driveFilename": "LastName_U1_DiagnosticLog_v1",
+        "exitTicket": [
+          {
+            "q": "What three items must be logged for each fault in Lab 1B?",
+            "options": [
+              "Price, brand, and warranty",
+              "Symptom, Root Cause, and Fix Applied",
+              "IP address, MAC address, and ping",
+              "Username, password, and 2FA code"
+            ],
+            "correct": 1
+          }
+        ]
+      },
+      "U1D9": {
+        "unit": "Unit 1",
+        "day": "Day 9",
+        "title": "Unit 1 Review Lab & Peer Rubric Calibration",
+        "objective": "Students will review all Unit 1 concepts (hardware, Hz/FPS, shortcuts, 2FA, ergonomics, troubleshooting) and self-grade their Lab 1B logs against the 20-point rubric.",
+        "bellRinger": "Answer 3 rapid-fire review questions on RAM volatility, Ctrl+Shift+Esc, and GPU video encoding.",
+        "referenceHTML": "<strong>Unit 1 Review & Rubric Calibration:</strong><br><br>- Review all 10 Unit 1 benchmark objectives.<br>- Swap Lab 1B Troubleshooting Logs with a partner, score against the 20-point rubric, and refine vague root causes.",
+        "labPrompt": "Participate in the team review game and complete a peer rubric audit on your partner's Lab 1B log.",
+        "exitTicket": [
+          {
+            "q": "What is the main goal of the Day 9 peer rubric audit?",
+            "options": [
+              "Delete Unit 1 folders",
+              "Score logs against the 20-point rubric and clarify vague root causes before final lock",
+              "Skip the Unit 1 assessment",
+              "Reinstall Windows"
+            ],
+            "correct": 1
+          }
+        ]
+      },
+      "U1D10": {
+        "unit": "Unit 1",
+        "day": "Day 10",
+        "title": "Unit 1 Summative Assessment & Digital Portfolio Check",
+        "objective": "Students will demonstrate mastery of Unit 1 hardware, OS operations, security, and troubleshooting concepts on the 10-question Unit 1 Assessment.",
+        "bellRinger": "Clear desks, close extra browser tabs, and bring any Day 9 exit ticket questions for pre-test clarification.",
+        "referenceHTML": "<strong>Unit 1 Wrap-Up & Folder Hygiene:</strong><br><br>- Complete the 10-question Unit 1 Summative Assessment.<br>- Verify <code class=\"mono\">SpecAudit_v1</code>, <code class=\"mono\">TaskMgrLab_v1</code>, and <code class=\"mono\">DiagnosticLog_v1</code> are inside <code class=\"mono\">EsportsTech_LastName_FirstName/Unit1</code>.",
+        "labPrompt": "Complete the 10-question Unit 1 assessment, verify all Unit 1 deliverables in your Unit1 folder, and sanitize keyboards and headsets.",
+        "exitTicket": [
+          {
+            "q": "Which unit begins on Day 11 after wrapping up Unit 1?",
+            "options": [
+              "Unit 2: History of Video Game Technology",
+              "Unit 3: History of the Internet & Multiplayer Networking",
+              "Unit 5: How Games Are Developed",
+              "Unit 7: How Esports Are Played & Broadcasted"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U2D11": {
+        "unit": "Unit 2",
+        "day": "Day 11",
+        "title": "Lab & Mainframe Origins: Tennis for Two (1958) & Spacewar! (1962)",
+        "objective": "Students will explain how early video games originated in research labs on oscilloscopes and mainframes rather than consumer living rooms.",
+        "bellRinger": "Before there were home consoles or arcades, where do you think the very first interactive video games were built, and why?",
+        "videoUrl": "https://www.youtube.com/embed/6PG2mdU_i8k",
+        "referenceHTML": "<strong>Early Lab Milestones (Workbook Section 2.1):</strong><br><br>- <strong>1958 Tennis for Two:</strong> William Higinbotham at Brookhaven National Lab using an analog computer and oscilloscope screen.<br>- <strong>1962 Spacewar!:</strong> Steve Russell and MIT students on a room-sized DEC PDP-1 mainframe featuring two-player space combat and gravity.",
+        "labPrompt": "Complete the 2-column workbook chart comparing Tennis for Two and Spacewar! across Display Hardware, Input Controls, Cost/Accessibility, and Gameplay Innovation.",
+        "exitTicket": [
+          {
+            "q": "What display hardware was used for the 1958 game Tennis for Two?",
+            "options": ["4K OLED TV", "Oscilloscope screen", "Handheld LCD", "VR headset"],
+            "correct": 1
+          },
+          {
+            "q": "On which mainframe was Spacewar! (1962) programmed at MIT?",
+            "options": ["DEC PDP-1", "Commodore 64", "Nintendo NES", "IBM PC"],
+            "correct": 0
+          }
+        ]
+      },
+      "U2D12": {
+        "unit": "Unit 2",
+        "day": "Day 12",
+        "title": "First Home Consoles & The Arcade Golden Age (1972-1982)",
+        "objective": "Students will trace how Magnavox Odyssey, Pong, and arcade cabinets turned experimental games into commercial entertainment.",
+        "bellRinger": "How did the 1972 Magnavox Odyssey simulate 'color' on a black-and-white TV without coloring the video signal itself?",
+        "referenceHTML": "<strong>1972 Console & Arcade Launch:</strong><br><br>- <strong>Magnavox Odyssey (1972):</strong> First home console (Ralph Baer), using translucent plastic screen overlays for color.<br>- <strong>Pong (1972):</strong> Nolan Bushnell and Al Alcorn's Atari arcade hit that helped launch commercial arcade gaming.",
+        "labPrompt": "Answer the 5 guided questions in your workbook analyzing coin-op arcade economics versus home console pricing and controls.",
+        "exitTicket": [
+          {
+            "q": "How did the 1972 Magnavox Odyssey create color effects on screen?",
+            "options": [
+              "Translucent plastic screen overlays",
+              "HDR OLED pixels",
+              "HDMI color profiles",
+              "Built-in colored lightbulbs"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U2D13": {
+        "unit": "Unit 2",
+        "day": "Day 13",
+        "title": "The 1983 Video Game Crash & The NES Revival (1983-1985)",
+        "objective": "Students will analyze the market causes of the 1983 North American video game crash and explain how Nintendo's 1985 NES strategy rebuilt consumer and retailer trust.",
+        "bellRinger": "What happens to a store shelf or market when too many low-quality products flood in at the same time?",
+        "videoUrl": "https://www.youtube.com/embed/kv7DJrLAZus",
+        "referenceHTML": "<strong>1983 Crash & 1985 NES Revival:</strong><br><br>- <strong>1983 Crash Causes:</strong> Market saturation, oversupply of consoles, and rushed low-quality games (such as Atari's E.T.).<br>- <strong>1985 NES Strategy:</strong> Branded as an 'Entertainment System' with accessories like R.O.B. and strict licensing/quality standards (Seal of Quality).",
+        "labPrompt": "Complete the Cause-and-Effect Worksheet mapping 3 causes of the 1983 crash to market impacts and listing 3 moves Nintendo used to revive console gaming.",
+        "exitTicket": [
+          {
+            "q": "What was a primary cause of the 1983 North American video game crash?",
+            "options": [
+              "High-speed fiber internet outages",
+              "Market saturation and rushed, low-quality games",
+              "Lack of electricity in arcades",
+              "Overuse of VR headsets"
+            ],
+            "correct": 1
+          }
+        ]
+      },
+      "U2D14": {
+        "unit": "Unit 2",
+        "day": "Day 14",
+        "title": "8-Bit & 16-Bit Architecture: Sprites, Tilemaps & Clever Workarounds",
+        "objective": "Students will explain how 8-bit and 16-bit processors used sprites, tilemaps, palette swaps, and parallax scrolling to overcome limited memory and bit-depth.",
+        "bellRinger": "How do game artists change a character's color scheme in classic 2D games without drawing a brand-new sprite sheet from scratch?",
+        "referenceHTML": "<strong>Classic 2D Graphics Techniques:</strong><br><br>- <strong>Sprite:</strong> 2D bitmap/pixel grid graphic placed into a scene or game world.<br>- <strong>Tilemap:</strong> Grid-based level/background layout reusing tiles.<br>- <strong>Palette Swap:</strong> Reusing sprite pixel art with different color palettes to save memory.<br>- <strong>Parallax Scrolling:</strong> Moving background layers at different speeds from foreground layers to create an illusion of depth.",
+        "labPrompt": "Define Sprite, Tilemap, Palette Swap, and Parallax Scrolling in your own words, color a 12x12 pixel sprite in two palettes, and sketch a 2-layer parallax background.",
+        "exitTicket": [
+          {
+            "q": "Why does parallax scrolling create a sense of depth on a 2D screen?",
+            "options": [
+              "It renders true 3D raytracing",
+              "Distant background layers move slower than foreground layers",
+              "It doubles the monitor's refresh rate",
+              "It increases cartridge storage to 650 MB"
+            ],
+            "correct": 1
+          }
+        ]
+      },
+      "U2D15": {
+        "unit": "Unit 2",
+        "day": "Day 15",
+        "title": "Cartridges vs. CD-ROMs: Speed vs. Storage Capacity",
+        "objective": "Students will compare ROM cartridges and CD-ROM optical discs (650 MB vs. 1-4 MB) in terms of storage capacity, load times, manufacturing cost, and media capabilities.",
+        "bellRinger": "If a CD-ROM holds around 650 MB and a typical 1980s-early-90s cartridge held 1-4 MB, what new types of game content suddenly became possible?",
+        "referenceHTML": "<strong>Cartridges vs. CD-ROMs:</strong><br><br>- <strong>Cartridges (1-4 MB typical):</strong> Near-instant load times and high durability, but higher manufacturing cost and small storage.<br>- <strong>CD-ROMs (~650 MB):</strong> Lower pressing cost and room for FMV cutscenes, CD audio, and larger 3D assets, but slower seek/load speeds and load screens.",
+        "labPrompt": "Fill out the Cartridge vs. CD-ROM Trade-Off Table across Storage Capacity, Seek/Load Speed, Manufacturing Cost, and Audio/Video Media, and write a 3-sentence producer summary.",
+        "exitTicket": [
+          {
+            "q": "What is a key advantage of CD-ROMs over early ROM cartridges?",
+            "options": [
+              "Zero loading screens in all games",
+              "Much higher storage capacity (~650 MB) and lower manufacturing cost",
+              "Analog oscilloscope output",
+              "Resistance to scratches without a case"
+            ],
+            "correct": 1
+          }
+        ]
+      },
+      "U2D16": {
+        "unit": "Unit 2",
+        "day": "Day 16",
+        "title": "Assignment 2A: Hardware Constraint Analysis",
+        "objective": "Students will observe/play short clips or archival demos across three hardware eras (Atari 2600, 8/16-bit NES/SNES, and early 3D PS1/N64) and complete a 3-column comparison table.",
+        "bellRinger": "Open Assignment 2A in Google Classroom and review the 3-column table format before observing the archival clips.",
+        "referenceHTML": "<strong>Three-Era Comparison Dimensions:</strong><br><br>1. Visual/Audio Limits<br>2. How the Designer Worked Around Those Limits<br>3. Control Scheme Evolution (Atari 2600 -> NES/SNES -> PS1/N64)",
+        "labPrompt": "Observe clips/demos across Atari 2600, NES/SNES, and PS1/N64 eras and complete the 3-column comparison table.",
+        "driveFilename": "LastName_U2_ConstraintTable_v1",
+        "exitTicket": [
+          {
+            "q": "Where should you save your completed Assignment 2A file?",
+            "options": [
+              "LastName_U2_ConstraintTable_v1 in the Unit2 folder",
+              "Desktop only with no filename rule",
+              "Unit1 folder as Draft_v0",
+              "Browser bookmarks"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U2D17": {
+        "unit": "Unit 2",
+        "day": "Day 17",
+        "title": "Dedicated 3D GPUs, Handheld Hybrids & Cloud Streaming (2001-Present)",
+        "objective": "Students will trace how dedicated 3D GPUs, portable APUs, NVMe SSDs, and cloud streaming shaped modern game design.",
+        "bellRinger": "How does a modern NVMe SSD change level design compared to older disc/hard-drive streaming?",
+        "referenceHTML": "<strong>Modern Hardware Evolution:</strong><br><br>- <strong>Dedicated 3D GPUs:</strong> Shifted games from 2D sprites to textured 3D polygons and real-time shaders.<br>- <strong>NVMe SSDs:</strong> Fast asset streaming and larger open worlds with minimal loading.<br>- <strong>Handheld Hybrids & Cloud:</strong> Portable APUs (Switch, Steam Deck) and remote data-center rendering.",
+        "labPrompt": "Match 5 modern hardware advances (dedicated 3D GPU, NVMe SSD, dual analog sticks/triggers, handheld APU, cloud rendering) to gameplay and access capabilities.",
+        "exitTicket": [
+          {
+            "q": "How did dedicated 3D GPUs change game visuals?",
+            "options": [
+              "Enabled real-time 3D polygon rendering instead of relying solely on 2D sprites",
+              "Replaced all controllers with oscilloscopes",
+              "Limited games to black-and-white overlays",
+              "Removed frame rates from games"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U2D18": {
+        "unit": "Unit 2",
+        "day": "Day 18",
+        "title": "Planning the 8-Milestone Interactive Hardware Timeline (Unit 2 Project)",
+        "objective": "Students will select 8 accurate milestones spanning 1958 to today and draft their technical specs, flagship titles, and gameplay impact explanations.",
+        "bellRinger": "Review the Unit 2 Project Rubric (20 Points) and the 4 required items per milestone: Year & Hardware Name, Key Technical Spec, Flagship Game, and 2-sentence gameplay mechanic impact.",
+        "referenceHTML": "<strong>8-Milestone Timeline Requirements (1958-Present):</strong><br><br>- Include 8 milestones (e.g., 1958 Tennis for Two, 1962 Spacewar!, 1972 Odyssey/Pong, 1985 NES, 16-bit & CD-ROM, 3D GPUs, Switch/Steam Deck, modern SSD/cloud).<br>- Each entry needs specs, a flagship title, and a 2-sentence gameplay impact explanation.",
+        "labPrompt": "Set up your timeline workspace and draft all 8 milestones across the historical timeline.",
+        "driveFilename": "LastName_U2_TimelinePlan_v1",
+        "exitTicket": [
+          {
+            "q": "How many milestones are required for the Unit 2 interactive timeline?",
+            "options": ["4 milestones", "6 milestones", "8 milestones", "12 milestones"],
+            "correct": 2
+          }
+        ]
+      },
+      "U2D19": {
+        "unit": "Unit 2",
+        "day": "Day 19",
+        "title": "Building & Refining the Interactive Timeline",
+        "objective": "Students will assemble their 8-milestone timeline with accurate specs, flagship games, 2-sentence gameplay mechanic explanations, and credited archival visuals.",
+        "bellRinger": "Check your 2-sentence gameplay explanations: did you explain how the hardware changed gameplay mechanics rather than just repeating a spec?",
+        "referenceHTML": "<strong>Timeline Build Checklist:</strong><br><br>- Assemble all 8 milestones in Knight Lab TimelineJS or Canva.<br>- Add properly credited archival visuals and verify dates and technical terms.",
+        "labPrompt": "Build out all 8 timeline entries, add credited visuals, and verify dates and technical accuracy.",
+        "exitTicket": [
+          {
+            "q": "What should you check before ending Day 19 studio time?",
+            "options": [
+              "Save/export progress and note any slide needing image credit or spec verification",
+              "Delete milestone explanations",
+              "Change the years randomly",
+              "Remove visual credits"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U2D20": {
+        "unit": "Unit 2",
+        "day": "Day 20",
+        "title": "Unit 2 Project Submission & Peer Gallery Walk",
+        "objective": "Students will submit their completed 8-milestone timeline and review two classmates' timelines using the rubric criteria.",
+        "bellRinger": "Prepare your completed timeline link or file for submission and get ready for the peer gallery walk.",
+        "referenceHTML": "<strong>Submission & Peer Review:</strong><br><br>- Submit <code class=\"mono\">LastName_U2_Timeline_v1</code> to Google Classroom.<br>- Review two peers' timelines and note one standout milestone plus one suggestion for clarity or citations.",
+        "driveFilename": "LastName_U2_Timeline_v1",
+        "labPrompt": "Submit your timeline and complete peer feedback slips for two classmates' timelines.",
+        "exitTicket": [
+          {
+            "q": "What two items do you provide on each Peer Feedback Slip during the gallery walk?",
+            "options": [
+              "A letter grade and a math equation",
+              "One standout milestone and one suggestion for clarity or citations",
+              "A password and a file path",
+              "A game cheat code and a score"
+            ],
+            "correct": 1
+          }
+        ]
+      },
+      "U2D21": {
+        "unit": "Unit 2",
+        "day": "Day 21",
+        "title": "Unit 2 Review & Vocabulary / Concept Sprint",
+        "objective": "Students will review key hardware history milestones, terms (sprite, 1983 crash, CD-ROM 650 MB, 3D GPU), and short-answer concepts ahead of the assessment.",
+        "bellRinger": "List three things that happened between 1958 and 1985 in video game history.",
+        "referenceHTML": "<strong>Key Unit 2 Concepts to Review:</strong><br><br>- 1958 Tennis for Two & 1962 Spacewar!<br>- 1972 Odyssey & Pong; 1983 Crash & 1985 NES Revival<br>- Sprites, palette swaps, parallax scrolling, CD-ROM (650 MB), and 3D GPUs.",
+        "labPrompt": "Complete the Unit 2 review stations/quiz and practice a 2-3 sentence response on how Nintendo revived North American console gaming in 1985.",
+        "exitTicket": [
+          {
+            "q": "Which term describes reusing pixel art with different colors to save memory?",
+            "options": ["Palette swapping", "Overclocking", "Defragmenting", "Subscribing"],
+            "correct": 0
+          }
+        ]
+      },
+      "U2D22": {
+        "unit": "Unit 2",
+        "day": "Day 22",
+        "title": "Unit 2 Summative Assessment (10 Questions)",
+        "objective": "Students will complete the 10-question Unit 2 Assessment demonstrating historical accuracy and technical understanding of video game hardware evolution.",
+        "bellRinger": "Open the Unit 2 Assessment in Google Classroom or take the printed packet and close unrelated browser tabs.",
+        "referenceHTML": "<strong>Assessment & Drive Hygiene:</strong><br><br>- Complete all 10 Unit 2 assessment items.<br>- Verify Assignment 2A and Unit 2 Project are saved in <code class=\"mono\">Unit2</code> using the <code class=\"mono\">LastName_Unit#_ProjectName_v1</code> convention.",
+        "labPrompt": "Complete the 10-question Unit 2 assessment and check your Unit2 folder naming and organization.",
+        "exitTicket": [
+          {
+            "q": "Which unit is previewed at the end of Day 22?",
+            "options": [
+              "Unit 3: Packets, Ping & Netcode",
+              "Unit 6: How Games Are Sold & Marketed",
+              "Unit 7: How Esports Are Played & Broadcasted",
+              "Unit 8: Careers in Esports & Tech"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U2D23": {
+        "unit": "Unit 2",
+        "day": "Day 23",
+        "title": "Bridge Lab: Hardware Specs vs. Game Demands",
+        "objective": "Students will connect historical hardware evolution (Unit 2) to workstation readiness (Unit 1) by comparing older vs. modern game demands.",
+        "bellRinger": "Why can a low-power school workstation run classic 2D or lightweight games easily, while demanding 3D titles or live broadcasts require stronger GPUs and faster storage?",
+        "referenceHTML": "<strong>Scaling Hardware Demands:</strong><br><br>- Complexity scales from 2D sprites -> 3D polygons -> high-res textures/asset streaming and live video encoding.",
+        "labPrompt": "Complete the workbook reflection linking your Unit 1 workstation specs to the hardware eras studied in Unit 2.",
+        "exitTicket": [
+          {
+            "q": "Why do live broadcasts and modern 3D games demand more from hardware than classic 2D games?",
+            "options": [
+              "They process more complex 3D rendering, asset streaming, and/or real-time video encoding",
+              "They do not use electricity",
+              "They only run on oscilloscopes",
+              "They forbid RAM usage"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U2D24": {
+        "unit": "Unit 2",
+        "day": "Day 24",
+        "title": "Unit 2 Remediation, Make-Up & Extension Lab",
+        "objective": "Students will complete missing Unit 2 work, revise rubric items, or explore an extension challenge on early game input devices.",
+        "bellRinger": "Check Google Classroom for any missing Unit 2 assignments or rubric feedback notes.",
+        "referenceHTML": "<strong>Remediation & Extension Tracks:</strong><br><br>- <strong>Make-Up / Revision:</strong> Finish Assignment 2A, Unit 2 Timeline, or assessment corrections.<br>- <strong>Extension:</strong> Summarize how controllers evolved from paddles/joysticks to D-pads and analog sticks.",
+        "labPrompt": "Work on your Unit 2 make-up/revision items or controller evolution extension summary.",
+        "exitTicket": [
+          {
+            "q": "What should you confirm at the end of Day 24?",
+            "options": [
+              "All required Unit 2 items are completed and marked turned in",
+              "All Unit 2 files are deleted",
+              "The monitor is unplugged",
+              "The assessment is skipped"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U2D25": {
+        "unit": "Unit 2",
+        "day": "Day 25",
+        "title": "Unit 2 Wrap-Up & Unit 3 Kickoff Preview",
+        "objective": "Students will close out Unit 2 with a clean digital workspace and preview how computers send game data across networks in Unit 3.",
+        "bellRinger": "When you press a button in an online match, how does your PC send that action to a server and another player's screen in milliseconds?",
+        "referenceHTML": "<strong>Unit 2 Wrap-Up & Unit 3 Kickoff:</strong><br><br>- Clean up browser tabs, organize <code class=\"mono\">Unit2</code> files, and reset lab stations.<br>- Brainstorm wired vs. Wi-Fi connections and what lag feels like in online play.",
+        "labPrompt": "Organize your Unit2 folder, reset your workstation, and complete the Unit 3 network kickoff brainstorm.",
+        "exitTicket": [
+          {
+            "q": "What major topic introduces Unit 3?",
+            "options": [
+              "How computers send game data across networks and multiplayer servers",
+              "How to sew team jerseys",
+              "How to build an oscilloscope from scratch",
+              "How to write a 10-page novel"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D26": {
+        "unit": "Unit 3",
+        "day": "Day 26",
+        "title": "Circuit Switching vs. Packet Switching & ARPANET",
+        "objective": "Students will contrast circuit-switched telephone connections with packet-switched networks pioneered by ARPANET.",
+        "bellRinger": "Imagine mailing a 300-page book versus splitting it into 30 numbered postcards sent along different routes. What happens if one postcard gets delayed?",
+        "videoUrl": "https://www.youtube.com/embed/AYdF7b3nMto",
+        "referenceHTML": "<strong>Packet Switching vs. Circuit Switching (Workbook Section 3.1):</strong><br><br>- <strong>Circuit Switching:</strong> Dedicated single path/wire between callers.<br>- <strong>Packet Switching (ARPANET):</strong> Breaks data into numbered packets routed independently across a network so traffic can route around damaged or busy paths.",
+        "labPrompt": "Complete the Packet Switching Worksheet by addressing 4 simulated packets (Source, Destination, Sequence #, Payload) and explaining packet resilience.",
+        "exitTicket": [
+          {
+            "q": "What was a key innovation of ARPANET in networking?",
+            "options": [
+              "Packet switching (breaking data into routed packets instead of relying on a single dedicated circuit)",
+              "Wireless 5G satellites in 1950",
+              "Banning IP addresses",
+              "Replacing all routers with tape drives"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D27": {
+        "unit": "Unit 3",
+        "day": "Day 27",
+        "title": "IP Addresses, DNS Lookups & TCP vs. UDP",
+        "objective": "Students will explain how DNS resolves domain names to IP addresses and choose between TCP and UDP for different network tasks.",
+        "bellRinger": "Why do humans type a name like play.schoolesports.org instead of memorizing a numeric IP address?",
+        "videoUrl": "https://www.youtube.com/embed/KjD3KANH-xc",
+        "referenceHTML": "<strong>DNS, IP, TCP & UDP (Workbook Section 3.1):</strong><br><br>- <strong>DNS:</strong> Translates human-readable domain names into numeric IP addresses.<br>- <strong>TCP:</strong> Reliable, ordered delivery (patches, file downloads, web pages).<br>- <strong>UDP:</strong> Fast, low-overhead delivery without waiting to re-send stale packets (real-time gameplay state/inputs).",
+        "labPrompt": "Evaluate 6 network scenarios (patches, live movement coordinates, web pages, voice/match updates) and label each as TCP or UDP with a 1-sentence justification.",
+        "exitTicket": [
+          {
+            "q": "Why is UDP commonly used for real-time online game state updates?",
+            "options": [
+              "UDP prioritizes speed without pausing to re-send outdated packets",
+              "UDP encrypts every file into a zip archive",
+              "UDP only works on 56k dial-up modems",
+              "UDP prevents packets from ever traveling over routers"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D28": {
+        "unit": "Unit 3",
+        "day": "Day 28",
+        "title": "From MUDs to LAN Parties & Dedicated Servers",
+        "objective": "Students will trace how multiplayer gaming evolved from text-based MUDs and local LAN switches to broadband and dedicated servers.",
+        "bellRinger": "What does 'LAN' stand for, and why did 1990s LAN parties give players near-zero lag compared to early dial-up modems?",
+        "referenceHTML": "<strong>Multiplayer Evolution:</strong><br><br>- <strong>1970s-1980s (MUDs):</strong> Text-based Multi-User Dungeons over university networks.<br>- <strong>1990s (LAN Parties):</strong> Local Area Network switches in Doom/Quake for near-1 ms local latency.<br>- <strong>2000s-Present:</strong> Broadband and dedicated servers supporting global matchmaking and cross-play.",
+        "labPrompt": "Complete the 3-era chart (MUDs -> LAN Parties -> Broadband & Dedicated Servers) comparing connection methods, latency/scale, and trade-offs.",
+        "exitTicket": [
+          {
+            "q": "How does a LAN compare to a WAN in distance and latency?",
+            "options": [
+              "A LAN connects devices locally on the same network with near-1 ms latency; a WAN spans external networks/ISPs with higher latency",
+              "A LAN spans continents while a WAN only connects two mice",
+              "Both always have 500 ms ping",
+              "LANs cannot use switches"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D29": {
+        "unit": "Unit 3",
+        "day": "Day 29",
+        "title": "Ping (Latency), Jitter & Packet Loss",
+        "objective": "Students will define ping (ms), jitter, and packet loss and identify how each degrades competitive gameplay and live broadcasts.",
+        "bellRinger": "You have a 22 ms ping in one match, then suddenly jump to 185 ms, back to 25 ms, then 160 ms. What is that instability called?",
+        "referenceHTML": "<strong>Network Telemetry Metrics:</strong><br><br>- <strong>Ping (ms):</strong> Round-trip time for a packet to reach the server and return (<30 ms feels responsive; >120 ms causes rubber-banding).<br>- <strong>Jitter:</strong> Rapid, inconsistent fluctuations in ping over time.<br>- <strong>Packet Loss:</strong> Packets failing to arrive, causing stutters, dropped inputs, or rubber-banding.",
+        "labPrompt": "Analyze 4 sample match network logs (ping averages, jitter spikes, packet loss %) and diagnose the impact on players and broadcasters.",
+        "exitTicket": [
+          {
+            "q": "What is jitter in network telemetry?",
+            "options": [
+              "Rapid, inconsistent fluctuations in ping/latency over time",
+              "The physical length of a Cat6 cable",
+              "Monitor refresh rate in Hz",
+              "Total hard drive capacity in GB"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D30": {
+        "unit": "Unit 3",
+        "day": "Day 30",
+        "title": "Server Tick Rate & Anti-Cheat Systems",
+        "objective": "Students will explain how server tick rate affects world updates and compare server-side vs. kernel-level anti-cheat approaches.",
+        "bellRinger": "If a game server runs at a 64 Hz tick rate, how many times per second does it update the state of the game world?",
+        "referenceHTML": "<strong>Tick Rate & Anti-Cheat:</strong><br><br>- <strong>Server Tick Rate:</strong> Frequency per second the server updates the game simulation (e.g., 64 Hz = 64 updates/sec).<br>- <strong>Server-Side Anti-Cheat:</strong> Validates impossible actions/movement on the server.<br>- <strong>Kernel-Level Anti-Cheat:</strong> Scans local system memory/processes for unauthorized cheats, raising privacy/security trade-offs.",
+        "labPrompt": "Answer 5 structured questions on tick rate math, server-side validation, and kernel-level anti-cheat considerations.",
+        "exitTicket": [
+          {
+            "q": "What does a 64 Hz server tick rate mean?",
+            "options": [
+              "The server updates the game world state 64 times per second",
+              "The player's mouse has 64 buttons",
+              "Ping is locked at 64 seconds",
+              "Only 64 players exist on the internet"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D31": {
+        "unit": "Unit 3",
+        "day": "Day 31",
+        "title": "Lab 3A Setup: Command Prompt, ping & tracert",
+        "objective": "Students will execute ping and tracert (traceroute) commands in Command Prompt/Terminal and record latency, packet loss, and hop counts.",
+        "bellRinger": "Open Command Prompt or Terminal on your assigned workstation and review safe diagnostic targets (such as 1.1.1.1 or 8.8.8.8).",
+        "referenceHTML": "<strong>CLI Network Diagnostics:</strong><br><br>- Run <code class=\"mono\">ping -n 20 1.1.1.1</code> and <code class=\"mono\">ping -n 20 8.8.8.8</code> to record Min/Max/Avg ms and Packet Loss %.<br>- Run <code class=\"mono\">tracert</code> (or <code class=\"mono\">traceroute</code>) to inspect router hops.",
+        "labPrompt": "Run 20-packet ping tests and a tracert diagnostic on your wired Cat6 station and record Min/Max/Avg latency, Packet Loss %, and hops.",
+        "driveFilename": "LastName_U3_NetworkLab_v1",
+        "exitTicket": [
+          {
+            "q": "Which two metrics do you record from ping and tracert in Lab 3A?",
+            "options": [
+              "Latency/packet loss and router hop count",
+              "CPU clock speed and screen brightness",
+              "Battery percentage and wallpaper color",
+              "Font size and speaker volume"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D32": {
+        "unit": "Unit 3",
+        "day": "Day 32",
+        "title": "Completing Lab 3A: Wired Cat6 vs. Wi-Fi Comparison",
+        "objective": "Students will compare wired Cat6 Ethernet results against a Wi-Fi device and write a 3-sentence conclusion explaining why esports labs require wired Ethernet.",
+        "bellRinger": "What differences do you expect between a wired Cat6 Ethernet connection and a Wi-Fi connection sharing the same router?",
+        "referenceHTML": "<strong>Wired Cat6 vs. Wi-Fi:</strong><br><br>- Compare wired Cat6 metrics against Wi-Fi readings in your comparison table.<br>- Write a 3-sentence conclusion on why competitive esports labs require wired Ethernet (stability, consistent ping, lower jitter and packet loss).",
+        "labPrompt": "Complete the Wired vs. Wi-Fi Comparison Table and 3-sentence conclusion, then save in EsportsTech_LastName_FirstName/Unit3.",
+        "driveFilename": "LastName_U3_NetworkLab_v1",
+        "exitTicket": [
+          {
+            "q": "Why do competitive esports labs standardize wired Cat6 Ethernet over Wi-Fi?",
+            "options": [
+              "More consistent latency and lower jitter/packet loss",
+              "Wi-Fi cables are too heavy",
+              "Ethernet cannot reach servers",
+              "Wi-Fi disables keyboards"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D33": {
+        "unit": "Unit 3",
+        "day": "Day 33",
+        "title": "Planning the Client-to-Server Input Packet Map (Unit 3 Project)",
+        "objective": "Students will plan an annotated technical diagram tracing a single button press from input device through the network and server tick back to an opponent's monitor.",
+        "bellRinger": "Review the Unit 3 Project requirements: trace one button press (e.g., jump or fire) and include USB/Input polling, UDP packet, Router, ISP, Server Tick Rate, and Round-Trip Ping.",
+        "referenceHTML": "<strong>Required Packet Map Labels (6 Terms):</strong><br><br>1. USB / Input polling<br>2. UDP packet<br>3. Router<br>4. ISP (and DNS)<br>5. Server Tick Rate<br>6. Round-Trip Ping",
+        "labPrompt": "Sketch a rough draft of your end-to-end input packet map in Google Drawings, Canva, or on paper with all 6 required labels.",
+        "driveFilename": "LastName_U3_PacketMap_v1",
+        "exitTicket": [
+          {
+            "q": "Which six items must appear on the Client-to-Server Input Packet Map?",
+            "options": [
+              "USB/Input polling, UDP packet, Router, ISP, Server Tick Rate, and Round-Trip Ping",
+              "Monitor stand, mouse pad, webcam, headset, desk, and chair",
+              "RAM, SSD, GPU, BIOS, PSU, and case",
+              "Sprite, tilemap, palette, HUD, coin, and enemy"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D34": {
+        "unit": "Unit 3",
+        "day": "Day 34",
+        "title": "Building & Annotating the Client-to-Server Packet Map",
+        "objective": "Students will create a clear, well-labeled technical diagram showing the full round-trip path of a gameplay input packet.",
+        "bellRinger": "Where does DNS resolution happen in the path, and why does the return trip matter when calculating Round-Trip Ping?",
+        "referenceHTML": "<strong>Diagram Polish Standards:</strong><br><br>- Show clear directional arrows for outbound and return paths.<br>- Add short callout notes explaining what happens at each hop.",
+        "labPrompt": "Build and refine your annotated Client-to-Server Packet Map with callout notes and verify all 6 required labels.",
+        "driveFilename": "LastName_U3_PacketMap_v1",
+        "exitTicket": [
+          {
+            "q": "What should you verify before finishing Day 34?",
+            "options": [
+              "Legibility, arrow direction, callout notes, and all 6 required labels",
+              "Deleting all labels",
+              "Removing the return path",
+              "Changing the file type to .exe"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D35": {
+        "unit": "Unit 3",
+        "day": "Day 35",
+        "title": "Unit 3 Project Submission & Peer Network Critique",
+        "objective": "Students will submit their Client-to-Server Input Packet Map and review a peer's diagram for accuracy and completeness.",
+        "bellRinger": "Prepare your completed LastName_U3_PacketMap_v1 file for upload to Unit3 and Google Classroom.",
+        "referenceHTML": "<strong>Peer Audit Focus:</strong><br><br>- Verify all 6 required terms are clearly labeled and logically ordered.<br>- Clarify differences between bandwidth (Mbps) vs. latency (ms) and tick rate vs. monitor refresh rate.",
+        "labPrompt": "Submit LastName_U3_PacketMap_v1 and complete a peer diagram audit with your partner.",
+        "driveFilename": "LastName_U3_PacketMap_v1",
+        "exitTicket": [
+          {
+            "q": "Which pair of concepts is often confused in networking?",
+            "options": [
+              "Bandwidth (Mbps) vs. latency (ms) or server tick rate vs. monitor refresh rate",
+              "Keyboard vs. mouse",
+              "Save icon vs. print icon",
+              "Monitor power vs. wall outlet"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D36": {
+        "unit": "Unit 3",
+        "day": "Day 36",
+        "title": "Unit 3 Review: Networking Terms & Packet Scenarios",
+        "objective": "Students will review TCP vs. UDP, IP/DNS, ping/jitter/packet loss, tick rate, and LAN vs. WAN ahead of the Unit 3 Assessment.",
+        "bellRinger": "What is the difference between a LAN match and an online WAN match in terms of distance and latency?",
+        "referenceHTML": "<strong>Unit 3 Review Topics:</strong><br><br>- Packets, DNS, IP, TCP vs. UDP<br>- Ping, jitter, packet loss, tick rate, anti-cheat, and LAN vs. WAN.",
+        "labPrompt": "Complete the 10-question Unit 3 review challenge and short-answer drill on LAN vs. WAN and jitter.",
+        "exitTicket": [
+          {
+            "q": "What happens when packet loss occurs during an online match?",
+            "options": [
+              "Packets fail to arrive, causing dropped inputs, stutters, or rubber-banding",
+              "Ping drops to 0 ms automatically",
+              "CPU cores double",
+              "All monitors turn off"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D37": {
+        "unit": "Unit 3",
+        "day": "Day 37",
+        "title": "Unit 3 Summative Assessment (10 Questions)",
+        "objective": "Students will complete the 10-question Unit 3 Assessment on internet routing, multiplayer protocols, latency metrics, and netcode.",
+        "bellRinger": "Open the Unit 3 Assessment in Google Classroom or take the printed packet and clear your workspace.",
+        "referenceHTML": "<strong>Assessment & Hygiene Check:</strong><br><br>- Complete all 10 Unit 3 assessment items.<br>- Confirm <code class=\"mono\">LastName_U3_NetworkLab_v1</code> and <code class=\"mono\">LastName_U3_PacketMap_v1</code> are saved in <code class=\"mono\">Unit3</code>.",
+        "labPrompt": "Complete the 10-question Unit 3 assessment and confirm your Unit3 folder deliverables.",
+        "exitTicket": [
+          {
+            "q": "What unit comes next after Unit 3?",
+            "options": [
+              "Unit 4: History of Video Games & Esports Culture",
+              "Unit 1: Everyday Tech Skills",
+              "Unit 5: How Games Are Developed",
+              "Unit 8: Careers in Esports & Tech"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D38": {
+        "unit": "Unit 3",
+        "day": "Day 38",
+        "title": "Network Troubleshooting & Broadcast Readiness Connection",
+        "objective": "Students will connect Unit 3 network diagnostics (ping, packet loss, jitter) to stable live game streaming and tournament play.",
+        "bellRinger": "Why does packet loss affect both a competitive player's movement and an OBS live stream at the same time?",
+        "referenceHTML": "<strong>Network Stability for Play & Broadcast:</strong><br><br>- Low packet loss, low jitter, and wired Ethernet support both responsive match play and stable live streams.",
+        "labPrompt": "Participate in the broadcast/network readiness discussion and complete the workstation network hygiene check.",
+        "exitTicket": [
+          {
+            "q": "How does packet loss impact both gameplay and live streaming?",
+            "options": [
+              "Dropped packets can cause rubber-banding/dropped inputs in-game and stream stutters/drops",
+              "It improves audio clarity",
+              "It lowers monitor power draw",
+              "It eliminates router hops"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D39": {
+        "unit": "Unit 3",
+        "day": "Day 39",
+        "title": "Unit 3 Remediation, Make-Up & Extension Lab",
+        "objective": "Students will complete missing Unit 3 labs/projects, revise diagram labels, or explore an extension on DNS and IPv4/IPv6.",
+        "bellRinger": "Check Google Classroom for any missing Unit 3 assignments or requested diagram revisions.",
+        "referenceHTML": "<strong>Remediation & Extension Tracks:</strong><br><br>- <strong>Make-Up / Revision:</strong> Finish Lab 3A, Unit 3 Packet Map, or assessment corrections.<br>- <strong>Extension:</strong> Compare IPv4 and IPv6 addresses and explain why IPv6 was created.",
+        "labPrompt": "Complete missing Unit 3 deliverables or research IPv4 vs. IPv6.",
+        "exitTicket": [
+          {
+            "q": "What is the goal of the Day 39 checkpoint?",
+            "options": [
+              "Confirm all required Unit 3 work is turned in",
+              "Erase the Unit3 folder",
+              "Disconnect Ethernet cables",
+              "Skip Unit 4"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U3D40": {
+        "unit": "Unit 3",
+        "day": "Day 40",
+        "title": "Unit 3 Wrap-Up & Unit 4 Kickoff Preview",
+        "objective": "Students will wrap up Unit 3 with clean files/workstations and preview the history of competitive gaming and esports culture in Unit 4.",
+        "bellRinger": "When do video games stop being a solo hobby or arcade pastime and become an organized spectator sport?",
+        "referenceHTML": "<strong>Unit 3 Wrap-Up & Unit 4 Preview:</strong><br><br>- Organize <code class=\"mono\">Unit3</code> files and reset lab stations.<br>- Discuss fair play, communication, and digital citizenship in competitive teams.",
+        "labPrompt": "Organize your Unit3 folder, reset your workstation, and complete the teamwork and sportsmanship prompt.",
+        "exitTicket": [
+          {
+            "q": "Which unit starts next on Day 41?",
+            "options": [
+              "Unit 4: History of Video Games & Esports Culture",
+              "Unit 2: History of Video Game Technology",
+              "Unit 6: How Games Are Sold & Marketed",
+              "Unit 7: How Esports Are Played & Broadcasted"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U4D41": {
+        "unit": "Unit 4",
+        "day": "Day 41",
+        "title": "Early Competitive Milestones: Spacewar! (1972), Space Invaders (1980) & Quake (1997)",
+        "objective": "Students will trace how competitive gaming evolved from a university Spacewar! contest to national tournaments and prize-driven pro showdowns.",
+        "bellRinger": "What would you guess was the grand prize at Stanford's 1972 Intergalactic Spacewar Olympics?",
+        "referenceHTML": "<strong>Early Competitive Milestones (Workbook Section 4.1):</strong><br><br>- <strong>1972 Spacewar! Olympics (Stanford):</strong> 24 players competed for a one-year subscription to Rolling Stone.<br>- <strong>1980 Space Invaders Championship:</strong> Over 10,000 U.S. players, showing broad spectator/participant appeal.<br>- <strong>1997 Quake Red Annihilation:</strong> 'Thresh' vs. 'Entropy' at E3 with a Ferrari 328 GTS prize, helping spark modern pro-gaming spectacle.",
+        "labPrompt": "Complete the 3-event comparison table detailing Year/Event, Scale/Significance, and How It Shaped Competitive Gaming.",
+        "exitTicket": [
+          {
+            "q": "What was the grand prize at Stanford's 1972 Intergalactic Spacewar Olympics?",
+            "options": [
+              "A stadium trophy",
+              "A one-year subscription to Rolling Stone",
+              "$1,000,000 cash",
+              "A 4K television"
+            ],
+            "correct": 1
+          }
+        ]
+      },
+      "U4D42": {
+        "unit": "Unit 4",
+        "day": "Day 42",
+        "title": "South Korea, PC Bangs & StarCraft: Brood War",
+        "objective": "Students will explain how broadband infrastructure, PC bangs, and televised StarCraft leagues turned esports into a mainstream spectator sport around 2000.",
+        "bellRinger": "How do local LAN cafes ('PC bangs') and TV broadcasts help build a competitive gaming scene?",
+        "referenceHTML": "<strong>South Korea Esports Boom (~2000):</strong><br><br>- Nationwide broadband, PC bangs, and televised leagues fueled stadium and broadcast esports centered around <strong>StarCraft: Brood War</strong>.",
+        "labPrompt": "Answer 5 questions in your workbook connecting broadband infrastructure, PC bangs, and broadcast media to competitive growth.",
+        "exitTicket": [
+          {
+            "q": "Which game helped fuel televised stadium esports in South Korea around 2000?",
+            "options": [
+              "StarCraft: Brood War",
+              "Tennis for Two",
+              "Pong",
+              "Minesweeper"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U4D43": {
+        "unit": "Unit 4",
+        "day": "Day 43",
+        "title": "Grassroots FGC, EVO Moment #37, MLG & Twitch",
+        "objective": "Students will explain how grassroots fighting game events (EVO), arena leagues (MLG), and live-streaming platforms (Justin.tv/Twitch) expanded esports audiences.",
+        "bellRinger": "Why do live-streaming platforms like Twitch or YouTube change who can watch and discover competitive gaming?",
+        "referenceHTML": "<strong>Community, Arenas & Streaming:</strong><br><br>- <strong>EVO & FGC:</strong> Grassroots tournaments highlighted iconic moments like EVO Moment #37 (2004).<br>- <strong>MLG & Twitch:</strong> MLG grew organized arena/console play, while Twitch (evolved from Justin.tv) brought live streams to global audiences.",
+        "labPrompt": "Complete the Crowd & Broadcast Shift Chart comparing live venue crowds against global online viewership.",
+        "exitTicket": [
+          {
+            "q": "What role did Twitch play in modern esports?",
+            "options": [
+              "Made live gameplay streaming accessible to global online audiences",
+              "Manufactured arcade cabinets in 1972",
+              "Replaced all game consoles with calculators",
+              "Ended tournament broadcasts"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U4D44": {
+        "unit": "Unit 4",
+        "day": "Day 44",
+        "title": "Scholastic Esports, College Pathways & Digital Citizenship",
+        "objective": "Students will describe collegiate/scholastic esports growth and distinguish healthy competitive banter from harassment or toxicity.",
+        "bellRinger": "Where does normal competitive trash-talk cross the line into harassment or toxicity?",
+        "referenceHTML": "<strong>Scholastic Esports & Digital Citizenship:</strong><br><br>- Collegiate and high school programs offer competition, scholarships, and career/broadcast pathways.<br>- Healthy communication protects psychological safety, avoids slurs/identity attacks, and manages frustration ('tilt control').",
+        "labPrompt": "Rewrite 4 toxic or unhelpful teammate statements into calm, actionable match callouts and identify tilt triggers.",
+        "exitTicket": [
+          {
+            "q": "What defines positive digital citizenship in team comms?",
+            "options": [
+              "Respectful, constructive communication that protects psychological safety and manages tilt",
+              "Yelling insults at teammates",
+              "Using slurs when losing",
+              "Refusing to communicate"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U4D45": {
+        "unit": "Unit 4",
+        "day": "Day 45",
+        "title": "Competitive Integrity: Smurfing, Macros & Fair Play Rules",
+        "objective": "Students will define smurfing, account sharing, and hardware macros and explain why scholastic leagues ban them just like physical sports rules.",
+        "bellRinger": "If a high-ranked player logs onto a brand-new beginner account to crush newcomers, what is that called and why is it unfair?",
+        "referenceHTML": "<strong>Competitive Integrity & Fair Play:</strong><br><br>- <strong>Smurfing:</strong> High-skilled players using lower-ranked alternate accounts to bypass fair skill matchmaking.<br>- Scholastic leagues also prohibit account sharing, match-fixing, and unauthorized hardware macros to keep competition fair.",
+        "labPrompt": "Act as a league referee across 5 fair-play scenarios, identifying each rule violation and its impact on competitive integrity.",
+        "exitTicket": [
+          {
+            "q": "Why do scholastic esports leagues ban smurfing?",
+            "options": [
+              "It creates mismatched games and harms competitive integrity and fair skill development",
+              "It speeds up internet downloads",
+              "It lowers screen resolution",
+              "It adds extra controllers"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U4D46": {
+        "unit": "Unit 4",
+        "day": "Day 46",
+        "title": "Assignment 4A: Primary Source Case Study (EVO Moment #37 vs. Modern Final)",
+        "objective": "Students will compare an archival esports clip (EVO Moment #37, 2004) with a modern championship final across venue scale, viewing tech, commentary style, and prize structures.",
+        "bellRinger": "Open Assignment 4A in Google Classroom and review the 4 comparison dimensions.",
+        "referenceHTML": "<strong>Case Study Comparison Dimensions:</strong><br><br>1. Venue scale<br>2. Spectator viewing technology<br>3. Commentary style<br>4. Prize structures",
+        "labPrompt": "Watch the curated clips and write a 2-paragraph comparison of EVO Moment #37 (2004) and a modern championship final.",
+        "driveFilename": "LastName_U4_CaseStudy_v1",
+        "exitTicket": [
+          {
+            "q": "How many paragraphs are required for Assignment 4A's comparison?",
+            "options": ["1 paragraph", "2 paragraphs", "5 paragraphs", "0 paragraphs"],
+            "correct": 1
+          }
+        ]
+      },
+      "U4D47": {
+        "unit": "Unit 4",
+        "day": "Day 47",
+        "title": "Launching the Scholastic Rulebook & Charter (Unit 4 Project)",
+        "objective": "Working in teams of 3, students will begin drafting a 1-to-2-page Official League Rulebook & Digital Citizenship Charter for a New Jersey Middle/High School Esports League.",
+        "bellRinger": "Review the Unit 4 Project Rubric (20 Points) and the 4 required rulebook sections.",
+        "referenceHTML": "<strong>4 Required Rulebook Sections (1-2 Pages):</strong><br><br>1. Academic & Attendance Eligibility Standards<br>2. In-Game Communication & Anti-Toxicity Policy (1st, 2nd, 3rd offense consequences)<br>3. Technical Disconnection / Pause Protocol<br>4. Age & ESRB Rating Compliance Statement",
+        "labPrompt": "Form teams of 3, create your shared charter document in Unit4, and draft Sections 1 and 2.",
+        "driveFilename": "TeamName_U4_RulebookCharter_v1",
+        "exitTicket": [
+          {
+            "q": "What is the target length for the Scholastic Rulebook & Charter?",
+            "options": ["1-2 pages", "10-15 pages", "Half a sticky note", "20 slides"],
+            "correct": 0
+          }
+        ]
+      },
+      "U4D48": {
+        "unit": "Unit 4",
+        "day": "Day 48",
+        "title": "Drafting Pause Protocols & ESRB Compliance (Unit 4 Project)",
+        "objective": "Teams will complete Sections 3 and 4 of their league rulebook—covering mid-match technical disconnection/pause procedures and age/ESRB rating compliance.",
+        "bellRinger": "During a match, a player's monitor loses power 90 seconds into Round 1 before any score happens. What should happen first?",
+        "referenceHTML": "<strong>Pause & Compliance Standards:</strong><br><br>- Issue an immediate technical pause/triage, verify hardware restoration, and apply fair round/match rules.<br>- Ensure age and ESRB rating compliance for school play.",
+        "labPrompt": "Draft Section 3 (Technical Disconnection / Pause Protocol) and Section 4 (Age & ESRB Rating Compliance Statement) in your team charter.",
+        "driveFilename": "TeamName_U4_RulebookCharter_v1",
+        "exitTicket": [
+          {
+            "q": "In a mid-match disconnection 90 seconds in with no score yet, what is the proper first step?",
+            "options": [
+              "Issue an immediate technical pause, verify hardware restoration, and follow fair round restart rules",
+              "Disqualify the entire school immediately",
+              "Ignore the player for the rest of the match",
+              "Delete the game"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U4D49": {
+        "unit": "Unit 4",
+        "day": "Day 49",
+        "title": "Refining & Formatting the League Rulebook Charter",
+        "objective": "Teams will format their rulebook charter cleanly, check proportionality and clarity of consequences, and prepare for submission.",
+        "bellRinger": "Check your 1st, 2nd, and 3rd offense consequences: are they fair, restorative/practical for a school setting, and clearly written?",
+        "referenceHTML": "<strong>Formatting & Polish Checklist:</strong><br><br>- Use clear headings and bulleted clauses.<br>- Proofread grammar/spelling, verify all 4 sections, and stay within 1-2 pages.",
+        "labPrompt": "Edit, format, and proofread your League Rulebook Charter for clarity and proportionality.",
+        "driveFilename": "TeamName_U4_RulebookCharter_v1",
+        "exitTicket": [
+          {
+            "q": "What should teams check about their 1st, 2nd, and 3rd offense consequences?",
+            "options": [
+              "Clarity, fairness, and school appropriateness",
+              "That they are hidden in tiny text",
+              "That they contradict the rubric",
+              "That they omit section headings"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U4D50": {
+        "unit": "Unit 4",
+        "day": "Day 50",
+        "title": "Unit 4 Project Submission & Peer Charter Review",
+        "objective": "Teams will submit their Rulebook Charter and evaluate another team's charter using the rubric criteria.",
+        "bellRinger": "Finalize and submit TeamName_U4_RulebookCharter_v1 to Google Classroom.",
+        "referenceHTML": "<strong>Peer Charter Critique:</strong><br><br>- Evaluate another team's charter for policy completeness, fairness/practicality of consequences, and readability.",
+        "labPrompt": "Submit your charter and complete a peer review of another team's rulebook.",
+        "driveFilename": "TeamName_U4_RulebookCharter_v1",
+        "exitTicket": [
+          {
+            "q": "What do teams evaluate when reviewing another team's charter?",
+            "options": [
+              "Policy completeness, fairness/practicality of consequences, and readability",
+              "Video game frame rates",
+              "Microphone decibel levels",
+              "Cartridge weight"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U4D51": {
+        "unit": "Unit 4",
+        "day": "Day 51",
+        "title": "Unit 4 Review: History, Culture & Tournament Governance",
+        "objective": "Students will review key esports milestones, smurfing/integrity rules, and tournament pause scenarios ahead of the Unit 4 Assessment.",
+        "bellRinger": "Quick recall: What was the grand prize at Stanford's 1972 Intergalactic Spacewar Olympics?",
+        "referenceHTML": "<strong>Unit 4 Review Topics:</strong><br><br>- 1972 Spacewar!, 1980 Space Invaders, 1997 Quake Red Annihilation, South Korea StarCraft, EVO/MLG/Twitch, smurfing, digital citizenship, and pause protocols.",
+        "labPrompt": "Complete the 10-question Unit 4 review quiz and short-answer practice on smurfing and disconnections.",
+        "exitTicket": [
+          {
+            "q": "Which scenario involves a player using a lower-ranked alternate account?",
+            "options": ["Smurfing", "Caching", "Overclocking", "Pinning"],
+            "correct": 0
+          }
+        ]
+      },
+      "U4D52": {
+        "unit": "Unit 4",
+        "day": "Day 52",
+        "title": "Unit 4 Summative Assessment (10 Questions)",
+        "objective": "Students will complete the 10-question Unit 4 Assessment on competitive gaming history, esports culture, smurfing, and tournament rules.",
+        "bellRinger": "Open the Unit 4 Assessment in Google Classroom or take the printed packet and clear your workspace.",
+        "referenceHTML": "<strong>Assessment & Folder Check:</strong><br><br>- Complete all 10 Unit 4 assessment questions.<br>- Verify Assignment 4A and Unit 4 Project are saved in <code class=\"mono\">Unit4</code> using the class naming convention.",
+        "labPrompt": "Complete the 10-question Unit 4 assessment and verify your Unit4 folder deliverables.",
+        "exitTicket": [
+          {
+            "q": "Which unit begins next after Unit 4?",
+            "options": [
+              "Unit 5: How Games Are Developed",
+              "Unit 1: Everyday Tech Skills",
+              "Unit 2: History of Video Game Technology",
+              "Unit 3: History of the Internet & Multiplayer Networking"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U4D53": {
+        "unit": "Unit 4",
+        "day": "Day 53",
+        "title": "Bridge Lab: From Playing Games to Designing Them",
+        "objective": "Students will transition from analyzing esports culture and rules to thinking like game designers who build the rules, loops, and worlds players compete in.",
+        "bellRinger": "What makes a competitive game fun to play AND exciting to watch for 30 seconds at a time?",
+        "referenceHTML": "<strong>Game Design Mindset:</strong><br><br>- Game balance, clear feedback, and fair mechanics shape player enjoyment and spectator excitement.",
+        "labPrompt": "List 2 games you enjoy and identify 1 core action and 1 immediate feedback cue in each.",
+        "exitTicket": [
+          {
+            "q": "What two elements are you asked to identify for 2 games in the Day 53 brainstorm?",
+            "options": [
+              "1 core action and 1 immediate feedback cue",
+              "Tax return and lease agreement",
+              "Motherboard BIOS version and fan RPM",
+              "IPv6 subnet mask and MAC address"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U4D54": {
+        "unit": "Unit 4",
+        "day": "Day 54",
+        "title": "Unit 4 Remediation, Make-Up & Extension Lab",
+        "objective": "Students will complete missing Unit 4 work, revise charter sections, or explore an extension on collegiate esports scholarships.",
+        "bellRinger": "Check Google Classroom for any missing Unit 4 work or feedback notes.",
+        "referenceHTML": "<strong>Remediation & Extension Tracks:</strong><br><br>- <strong>Make-Up / Revision:</strong> Finish Assignment 4A, Rulebook Charter, or assessment corrections.<br>- <strong>Extension:</strong> Research a college esports or digital media program (such as Stockton, Rowan, Rider, NJIT, Montclair State, or Seton Hall) and summarize one academic or broadcast pathway.",
+        "labPrompt": "Complete missing Unit 4 work or research a collegiate esports/digital media pathway.",
+        "exitTicket": [
+          {
+            "q": "What should you confirm before the end of Day 54?",
+            "options": [
+              "All required Unit 4 items are marked turned in",
+              "All charters are deleted",
+              "Workstations are left unorganized",
+              "Unit 5 is skipped"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U4D55": {
+        "unit": "Unit 4",
+        "day": "Day 55",
+        "title": "Unit 4 Wrap-Up & Unit 5 Kickoff Preview",
+        "objective": "Students will wrap up Unit 4 with organized files/workstations and preview the game development pipeline and core game loops in Unit 5.",
+        "bellRinger": "Preview the 5 stages of game development (Concept & Pitch -> Pre-Production -> Production -> Alpha & Beta Testing -> Gold Master & Live-Ops).",
+        "referenceHTML": "<strong>Unit 5 Kickoff Preview:</strong><br><br>- Organize <code class=\"mono\">Unit4</code> files and reset lab stations.<br>- Sketch a 4-step loop (Input -> Action -> Feedback -> Reward) for a jump-and-collect arcade game.",
+        "labPrompt": "Organize your Unit4 folder, sketch a 4-step core loop, and write one game idea for Unit 5.",
+        "exitTicket": [
+          {
+            "q": "What are the four steps of the Core Game Loop previewed on Day 55?",
+            "options": [
+              "Input -> Action -> Feedback -> Reward",
+              "Boot -> Login -> Shutdown -> Sleep",
+              "Ping -> Tracert -> DNS -> DHCP",
+              "Sketch -> Print -> Fold -> Mail"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U5D56": {
+        "unit": "Unit 5",
+        "day": "Day 56",
+        "title": "The 5-Stage Game Development Pipeline",
+        "objective": "Students will sequence the five stages of game production and distinguish between Pre-Production grayboxing, Alpha, Beta, and Gold Master milestones.",
+        "bellRinger": "Why do game studios build a 'graybox' prototype using plain gray blocks before paying artists to draw detailed characters and backgrounds?",
+        "referenceHTML": "<strong>Game Development Pipeline (Workbook Section 5.1):</strong><br><br>1. <strong>Concept & Pitch:</strong> Genre, audience, core hook, visual style.<br>2. <strong>Pre-Production:</strong> Game Design Document (GDD) and graybox prototype to test core feel early.<br>3. <strong>Production:</strong> Full assets, physics, UI/UX, and audio.<br>4. <strong>Alpha & Beta Testing:</strong> Alpha = feature-complete core mechanics; Beta = content in place, focusing on bug fixing and tuning/balancing.<br>5. <strong>Gold Master & Live-Ops:</strong> Final release build followed by post-launch patches, updates, and events.",
+        "labPrompt": "Complete the Production Stage Diagnostic matching 6 studio scenarios to development stages and explaining why skipping Pre-Production wastes budget.",
+        "exitTicket": [
+          {
+            "q": "In which stage are all core mechanics present in playable form while final art may still be incomplete?",
+            "options": ["Concept", "Alpha", "Pre-Pitch", "Uninstalled"],
+            "correct": 1
+          }
+        ]
+      },
+      "U5D57": {
+        "unit": "Unit 5",
+        "day": "Day 57",
+        "title": "Core Game Loops & Event-Driven Conditional Logic",
+        "objective": "Students will map a 4-stage Core Game Loop and write conditional logic statements (Condition -> Action) for player movement, scoring, and hazards.",
+        "bellRinger": "Think of your favorite game. Describe the 15-second loop of actions you repeat over and over while playing.",
+        "videoUrl": "https://www.youtube.com/embed/hbzGO_Qonu0",
+        "referenceHTML": "<strong>Core Loop & Conditional Logic:</strong><br><br>- <strong>Core Loop:</strong> Input / Decision -> Action / Physics -> Feedback -> Reward / Progression.<br>- <strong>Conditional Logic:</strong> Pairs a Condition (Trigger) with an Action (e.g., Condition: Player collides with Coin -> Action: Add score, play sound).",
+        "labPrompt": "Diagram the 4-stage core loop and translate 5 plain-English game rules into Condition -> Action blocks.",
+        "exitTicket": [
+          {
+            "q": "How does conditional game logic work in engines like GDevelop?",
+            "options": [
+              "It pairs a Condition (trigger) with an Action (result)",
+              "It only changes monitor cables",
+              "It disables collision detection",
+              "It skips player input"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U5D58": {
+        "unit": "Unit 5",
+        "day": "Day 58",
+        "title": "Quality Assurance (QA) Bug Reporting & Accessibility Design",
+        "objective": "Students will write reproducible QA bug reports and design inclusive accessibility features for competitive and arcade games.",
+        "bellRinger": "Why is a bug report that just says 'The jump is broken' useless to a programmer?",
+        "referenceHTML": "<strong>QA Bug Reports & Accessibility:</strong><br><br>- <strong>5-Column QA Log:</strong> Bug ID | Steps to Reproduce | Expected Result | Actual Result | Severity.<br>- <strong>Accessibility:</strong> Colorblind HUD palettes, remappable controls, high-contrast outlines, subtitle scaling, and visual audio cues.",
+        "labPrompt": "Rewrite 4 vague player complaints into reproducible QA bug entries with numbered steps and propose 2 accessibility features for a 2D platformer.",
+        "exitTicket": [
+          {
+            "q": "Why is 'Steps to Reproduce' critical in a QA bug report?",
+            "options": [
+              "Programmers need the exact sequence of steps to reliably recreate and isolate the bug",
+              "It sets the game's retail price",
+              "It increases monitor refresh rate",
+              "It replaces all sound effects"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U5D59": {
+        "unit": "Unit 5",
+        "day": "Day 59",
+        "title": "Assignment 5A: 1-Page Game Design Document (GDD) & Core Loop Diagram",
+        "objective": "Before opening a game engine, students will draft a complete 1-page Game Design Document (GDD) for an original single-screen arcade or platformer game.",
+        "bellRinger": "Open Assignment 5A in Google Classroom and review the 4 required GDD components under the 1-Level Scope Rule.",
+        "referenceHTML": "<strong>1-Page GDD Requirements:</strong><br><br>1. Game Title & Elevator Pitch (2 sentences max)<br>2. Controls & Win/Lose Conditions<br>3. Visual Core Loop Flowchart (Input -> Action -> Feedback -> Reward)<br>4. Accessibility Feature (1 specific setting)",
+        "labPrompt": "Draft your 1-page GDD following the 1-Level Scope Rule and save it in EsportsTech_LastName_FirstName/Unit5.",
+        "driveFilename": "LastName_U5_GDD_v1",
+        "exitTicket": [
+          {
+            "q": "What is the '1-Level Scope Rule' on Day 59?",
+            "options": [
+              "Keep scope to a single-screen arcade or 1-level platformer achievable in 3 studio days",
+              "Build a 500-hour MMORPG in one period",
+              "Create 20 separate games",
+              "Skip writing a GDD"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U5D60": {
+        "unit": "Unit 5",
+        "day": "Day 60",
+        "title": "Unit 5 Project Build Day 1: Player Movement & Physics in GDevelop",
+        "objective": "Students will set up their GDevelop (or Scratch) project scene, configure player sprites/hitboxes, and program responsive Platformer or Top-Down movement.",
+        "bellRinger": "Review the Unit 5 Project Rubric (20 Points) and confirm your GDevelop access.",
+        "referenceHTML": "<strong>Build Day 1 Milestones:</strong><br><br>- Create project and add Player object with Platformer Character or Top-Down Movement behavior.<br>- Build a graybox level with solid platforms and boundary/fall checks.",
+        "labPrompt": "Build your graybox level and test player movement and physics in GDevelop.",
+        "driveFilename": "LastName_U5_Prototype_v1",
+        "exitTicket": [
+          {
+            "q": "What should you verify for player movement on Build Day 1?",
+            "options": [
+              "Responsive movement/jump physics and proper boundaries so the player does not fall endlessly off-screen",
+              "Final 4K orchestral soundtrack",
+              "Printed merchandise catalog",
+              "Tax spreadsheet"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U5D61": {
+        "unit": "Unit 5",
+        "day": "Day 61",
+        "title": "Unit 5 Project Build Day 2: Collectibles, Score HUD & Audio Feedback",
+        "objective": "Students will add collectible scoring items, a live on-screen Score HUD text object, and retro sound effects generated in Bfxr.",
+        "bellRinger": "Look back at the Core Game Loop: what happens to player engagement if collecting an item has zero sound effect or score feedback?",
+        "referenceHTML": "<strong>Scoring, HUD & Audio Feedback:</strong><br><br>- Generate .wav sound effects in Bfxr.<br>- Wire up a Score variable, HUD text display, and event-sheet comments/groups.",
+        "labPrompt": "Add collectibles, a live Score HUD counter, and Bfxr sound effects to your GDevelop prototype.",
+        "driveFilename": "LastName_U5_Prototype_v1",
+        "exitTicket": [
+          {
+            "q": "Which tool is suggested for generating retro sound effects on Day 61?",
+            "options": ["Bfxr", "Excel", "Calculator", "Notepad"],
+            "correct": 0
+          }
+        ]
+      },
+      "U5D62": {
+        "unit": "Unit 5",
+        "day": "Day 62",
+        "title": "Unit 5 Project Build Day 3: Hazards, Win/Lose States & Pre-QA Polish",
+        "objective": "Students will implement at least one hazard/enemy and functional Win and Game Over scenes/overlays with a working Restart button.",
+        "bellRinger": "What happens if a player finishes your level or loses all health, and there is no Win or Game Over state with a Restart option?",
+        "referenceHTML": "<strong>Feature-Complete Alpha Checklist:</strong><br><br>- Add hazard/enemy logic and Win / Game Over states with a Restart action.<br>- Implement your GDD accessibility feature and test start-to-finish for soft-locks.",
+        "labPrompt": "Add hazards, Win/Game Over states with Restart, and your GDD accessibility feature to reach a playable alpha.",
+        "driveFilename": "LastName_U5_Prototype_v1",
+        "exitTicket": [
+          {
+            "q": "Why should you test your game start-to-finish before tomorrow's QA swap?",
+            "options": [
+              "To catch soft-locks and verify Win/Game Over and Restart states work properly",
+              "To delete the project",
+              "To remove collision boxes",
+              "To hide the restart button"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U5D63": {
+        "unit": "Unit 5",
+        "day": "Day 63",
+        "title": "Peer QA Swap & Bug Fix Iteration (Unit 5 Project)",
+        "objective": "Students will conduct a structured 10-minute Peer QA playtest, log 5 reproducible bugs/usability issues, and fix at least 3 issues before submission.",
+        "bellRinger": "Open the 5-column QA Spreadsheet template and prepare for the 10-minute peer playtest swap.",
+        "referenceHTML": "<strong>QA Swap & Fix Workflow:</strong><br><br>- Log 5 reproducible bugs/usability issues in the 5-column QA sheet.<br>- Fix at least 3 issues and mark them FIXED / VERIFIED before submitting prototype and QA log.",
+        "labPrompt": "Swap with a partner to test edge cases and log 5 bugs, then fix at least 3 issues in your prototype and submit both files.",
+        "driveFilename": "LastName_U5_QALog_v1",
+        "exitTicket": [
+          {
+            "q": "How many logged issues must you fix and mark FIXED / VERIFIED in Day 63?",
+            "options": ["At least 3", "0", "100", "Only cosmetic fonts"],
+            "correct": 0
+          }
+        ]
+      },
+      "U5D64": {
+        "unit": "Unit 5",
+        "day": "Day 64",
+        "title": "Unit 5 Showcase Arcade & Review Sprint",
+        "objective": "Students will playtest classmates' finished prototypes and review Unit 5 development pipeline, core loop, QA, and accessibility concepts.",
+        "bellRinger": "Get ready to rotate through classmates' prototypes and leave constructive 1-sentence feedback on event logic or game feel.",
+        "referenceHTML": "<strong>Indie Arcade & Concept Review:</strong><br><br>- Play 3 classmates' finished games and leave a 1-sentence positive shoutout.<br>- Review pipeline stages, core loops, conditional logic, QA steps, and accessibility.",
+        "labPrompt": "Playtest 3 classmates' games, leave shoutouts, and complete the 10-question Unit 5 concept review.",
+        "exitTicket": [
+          {
+            "q": "What is the purpose of the Day 64 Classroom Indie Arcade?",
+            "options": [
+              "Playtest peers' prototypes, share constructive feedback, and review Unit 5 concepts",
+              "Take the final Unit 8 exam",
+              "Unplug lab PCs permanently",
+              "Skip Unit 5 concepts"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U5D65": {
+        "unit": "Unit 5",
+        "day": "Day 65",
+        "title": "Unit 5 Summative Assessment & Portfolio Artifact Check",
+        "objective": "Students will complete the 10-question Unit 5 Assessment and archive their playable prototype and QA log for their Week 18 Capstone Portfolio.",
+        "bellRinger": "Open the Unit 5 Assessment in Google Classroom or take the printed packet and clear your desk.",
+        "referenceHTML": "<strong>Capstone Artifact #1 Archiving:</strong><br><br>- Complete the 10-question Unit 5 assessment.<br>- Verify <code class=\"mono\">LastName_U5_GDD_v1</code>, <code class=\"mono\">LastName_U5_Prototype_v1</code>, and <code class=\"mono\">LastName_U5_QALog_v1</code> are in <code class=\"mono\">Unit5</code>.",
+        "labPrompt": "Complete the 10-question Unit 5 assessment and archive your Unit 5 deliverables for your capstone portfolio.",
+        "exitTicket": [
+          {
+            "q": "Which unit begins next on Day 66?",
+            "options": [
+              "Unit 6: How Games Are Sold & Marketed",
+              "Unit 2: History of Video Game Technology",
+              "Unit 3: History of the Internet & Multiplayer Networking",
+              "Unit 4: History of Video Games & Esports Culture"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U6D66": {
+        "unit": "Unit 6",
+        "day": "Day 66",
+        "title": "Game Business Models: Buy-to-Play, Free-to-Play, Battle Passes & Subscriptions",
+        "objective": "Students will compare Buy-to-Play (B2P), Free-to-Play (F2P) cosmetics, Battle Passes, and subscription models and evaluate how each shapes player access and revenue.",
+        "bellRinger": "Why do competitive multiplayer games often launch for $0 (Free-to-Play) instead of charging $60 upfront?",
+        "referenceHTML": "<strong>Game Business Models (Workbook Section 6.1):</strong><br><br>- <strong>Buy-to-Play (B2P):</strong> Upfront purchase price (often $15-$70); digital storefronts typically take a 30% cut.<br>- <strong>Free-to-Play (F2P) & Cosmetics:</strong> $0 entry with cosmetic microtransactions (skins, emotes) that do not affect gameplay stats.<br>- <strong>Battle Passes & Subscriptions:</strong> Seasonal progression tracks or subscription libraries (Xbox Game Pass, PlayStation Plus).",
+        "labPrompt": "Complete the 4-model matrix (B2P, F2P Cosmetics, Battle Pass, Subscription) recording Upfront Cost, Revenue Model, and Player Pros/Cons.",
+        "exitTicket": [
+          {
+            "q": "What is the typical platform distribution cut taken by major digital storefronts?",
+            "options": ["5%", "15%", "30%", "75%"],
+            "correct": 2
+          }
+        ]
+      },
+      "U6D67": {
+        "unit": "Unit 6",
+        "day": "Day 67",
+        "title": "Ethical Monetization, 'Pay-to-Win' & Loot Box Scrutiny",
+        "objective": "Students will explain why competitive esports rejects 'Pay-to-Win' mechanics and analyze why randomized loot boxes face global regulatory scrutiny.",
+        "bellRinger": "If Player A can buy a weapon or stat boost with real money that gives them higher damage or speed than Player B, what happens to fair competition?",
+        "referenceHTML": "<strong>Fair Monetization Principles:</strong><br><br>- Competitive esports avoids <strong>Pay-to-Win</strong> stat/gear advantages because they undermine skill-based fairness.<br>- Randomized loot boxes face gambling-like scrutiny, pushing many studios toward direct-purchase item shops.",
+        "labPrompt": "Evaluate 5 monetization designs, flag Pay-to-Win or high-risk randomized mechanics, and propose fair competitive alternatives.",
+        "exitTicket": [
+          {
+            "q": "Why does competitive esports prohibit Pay-to-Win mechanics?",
+            "options": [
+              "Selling stat or gear advantages ruins competitive fairness and skill-based competition",
+              "Pay-to-Win items make monitors heavier",
+              "Storefronts ban all purchases",
+              "They only work in single-player puzzles"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U6D68": {
+        "unit": "Unit 6",
+        "day": "Day 68",
+        "title": "Storefront Marketing: Key Art Capsules, 5-Second Hooks & Creators",
+        "objective": "Students will analyze how storefront capsule art, fast gameplay hooks (first 3-5 seconds), creator keys, and Discord communities drive game discovery.",
+        "bellRinger": "When you scroll past dozens of game thumbnails on a digital store, what makes a capsule image or first 5 seconds of a trailer stop you from scrolling?",
+        "referenceHTML": "<strong>Storefront & Community Marketing:</strong><br><br>- <strong>Capsule Art:</strong> High-contrast visuals readable at small thumbnail sizes.<br>- <strong>First 3-5 Seconds:</strong> Hook viewers quickly with gameplay rather than slow logos.<br>- <strong>Creators & Community:</strong> Creator keys and moderated Discord servers drive discovery and feedback.",
+        "labPrompt": "Critique 2 game store pages/trailers across Thumbnail Legibility, First-5-Second Hook, and Community/Creator Hooks, and sketch a stronger thumbnail.",
+        "exitTicket": [
+          {
+            "q": "What is the primary goal of the first 3-5 seconds of a modern game trailer?",
+            "options": [
+              "Hook viewers immediately with engaging gameplay",
+              "Show 5 seconds of blank black screen",
+              "List legal terms in tiny font",
+              "End the video"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U6D69": {
+        "unit": "Unit 6",
+        "day": "Day 69",
+        "title": "The Business of Scholastic & Pro Esports Revenue Streams",
+        "objective": "Students will identify non-ticket revenue sources in pro and scholastic esports—including local stream sponsorships, spirit wear/merch, event concessions, and STEM grants.",
+        "bellRinger": "How can a school esports program raise money for equipment, jerseys, or tournaments without charging students high entry fees?",
+        "referenceHTML": "<strong>Esports & Scholastic Revenue Streams:</strong><br><br>- Sponsorships (peripherals, local businesses, telecoms), custom merch/spirit wear, event concessions/tournaments, media rights, and grants.",
+        "labPrompt": "List 3 local businesses and match each to a sponsorship perk and business benefit on your School Sponsorship Value Map.",
+        "exitTicket": [
+          {
+            "q": "Which option is an ethical way for a school esports program to raise funds without high player fees?",
+            "options": [
+              "Local stream sponsorships, custom spirit wear/merch, or event concessions/grants",
+              "Selling match-fixing outcomes",
+              "Charging unfair hidden penalties",
+              "Pirating software"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U6D70": {
+        "unit": "Unit 6",
+        "day": "Day 70",
+        "title": "Assignment 6A: Storefront Revenue & Platform Cut Simulation",
+        "objective": "Using Google Sheets, students will model a 3-month launch for a $20.00 indie game across 1,000, 5,000, and 10,000 units using formulas, then write a risk comparison against an F2P Battle Pass model.",
+        "bellRinger": "Open Assignment 6A in Google Classroom and review the $20.00 price, 30% storefront cut, and 15% marketing/tax reserve.",
+        "referenceHTML": "<strong>Revenue Simulation Formulas:</strong><br><br>- Units Sold: 1,000, 5,000, 10,000.<br>- Use spreadsheet formulas for Gross Revenue, 30% Storefront Cut, Net After Storefront, 15% Marketing/Tax Reserve, and Net Remaining.",
+        "labPrompt": "Build the formula-driven revenue sheet and write a 3-sentence risk comparison between a $20 B2P game and a $0 F2P game with a 5% / $10 Battle Pass conversion.",
+        "driveFilename": "LastName_U6_RevenueSim_v1",
+        "exitTicket": [
+          {
+            "q": "Which unit quantities are modeled in Assignment 6A?",
+            "options": [
+              "1,000, 5,000, and 10,000 units",
+              "10, 20, and 30 units",
+              "1,000,000 only",
+              "0 units"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U6D71": {
+        "unit": "Unit 6",
+        "day": "Day 71",
+        "title": "Launching the 6-Slide Pitch Deck (Unit 6 Project)",
+        "objective": "Students will select Track A (Unit 5 Game Go-To-Market) or Track B (Local NJ Business School Esports Sponsorship Pitch) and outline Slides 1-3.",
+        "bellRinger": "Review the Unit 6 Project Rubric (20 Points) and select Track A (Game Launch) or Track B (NJ Business Sponsorship).",
+        "referenceHTML": "<strong>6-Slide Pitch Deck Structure:</strong><br><br>1. Brand Logo, Tagline & Hook Visual<br>2. Target Audience & Reach Metrics<br>3. Product Showcase (gameplay loop or team schedule/broadcast setup)<br>4. Monetization / Sponsorship Tiers<br>5. Community & Digital Safety Commitment<br>6. Call to Action & Contact Info",
+        "labPrompt": "Create your pitch deck and build Slides 1-3 for your chosen track.",
+        "driveFilename": "LastName_U6_PitchDeck_v1",
+        "exitTicket": [
+          {
+            "q": "How many slides are required in the Unit 6 Pitch Deck?",
+            "options": ["6 slides", "2 slides", "20 slides", "1 slide"],
+            "correct": 0
+          }
+        ]
+      },
+      "U6D72": {
+        "unit": "Unit 6",
+        "day": "Day 72",
+        "title": "Completing Slides 4-6 & Tiered Pricing/Sponsorships",
+        "objective": "Students will complete Slides 4-6 of their pitch deck—including clear pricing or sponsorship tiers, digital safety/ESRB compliance, and a direct Call to Action.",
+        "bellRinger": "What makes a sponsorship tier or pricing offer clear and attractive to a local business owner or buyer?",
+        "referenceHTML": "<strong>Slides 4-6 Checklist:</strong><br><br>- Slide 4: Clear tiers (e.g., Bronze $100 Stream Logo, Silver $250 Jersey Patch, Gold $500 Title Sponsor, or game pricing tiers).<br>- Slide 5: ESRB compliance & positive sportsmanship/community standards.<br>- Slide 6: Call to Action & contact info.",
+        "labPrompt": "Complete Slides 4-6 of your pitch deck with clear tiers, safety/compliance standards, and a call to action.",
+        "driveFilename": "LastName_U6_PitchDeck_v1",
+        "exitTicket": [
+          {
+            "q": "What appears on Slide 6 of the pitch deck?",
+            "options": [
+              "Call to Action & contact info",
+              "Raw database dump",
+              "Blank page",
+              "Unrelated movie review"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U6D73": {
+        "unit": "Unit 6",
+        "day": "Day 73",
+        "title": "Visual Polish & 2-Minute Oral Pitch Rehearsal",
+        "objective": "Students will refine slide layout/branding and rehearse delivering a crisp, confident 2-minute oral pitch without reading directly off the slides.",
+        "bellRinger": "Check your slides for concise bullet points, strong contrast/branding, and clear visuals.",
+        "referenceHTML": "<strong>Pitch Polish & Rehearsal:</strong><br><br>- Keep slides clean and scannable with speaker cue notes.<br>- Practice a timed 2-minute oral pitch focusing on eye contact, pacing, and not reading slides word-for-word.",
+        "labPrompt": "Polish your slides, rehearse a 2-minute pitch with a partner, and save your deck in Unit6.",
+        "driveFilename": "LastName_U6_PitchDeck_v1",
+        "exitTicket": [
+          {
+            "q": "What is the target time length for the oral pitch presentation?",
+            "options": ["2 minutes", "45 minutes", "10 seconds", "1 hour"],
+            "correct": 0
+          }
+        ]
+      },
+      "U6D74": {
+        "unit": "Unit 6",
+        "day": "Day 74",
+        "title": "Live 2-Minute Pitch Presentations & Unit 6 Review",
+        "objective": "Students will deliver their 2-minute pitches and review Unit 6 monetization, marketing, and sponsorship concepts ahead of the assessment.",
+        "bellRinger": "Get ready for the 2-minute pitch showcase and note one strong takeaway per presenter.",
+        "referenceHTML": "<strong>Showcase & Concept Review:</strong><br><br>- Deliver 2-minute 6-slide pitches.<br>- Review the 30% storefront cut, Pay-to-Win vs. cosmetics, 3-5 second trailer hooks, and ethical school fundraising.",
+        "labPrompt": "Present your 2-minute pitch, record peer takeaways, and review Unit 6 concepts.",
+        "exitTicket": [
+          {
+            "q": "Which topic is reviewed on Day 74 ahead of the Unit 6 assessment?",
+            "options": [
+              "30% storefront cut, Pay-to-Win vs. cosmetics, trailer hooks, and ethical school fundraising",
+              "Assembly language registers",
+              "Oscilloscope calibration",
+              "Acoustic guitar tuning"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U6D75": {
+        "unit": "Unit 6",
+        "day": "Day 75",
+        "title": "Unit 6 Summative Assessment & Portfolio Artifact Check",
+        "objective": "Students will complete the 10-question Unit 6 Assessment and archive their pitch deck for their Week 18 Capstone Portfolio.",
+        "bellRinger": "Open the Unit 6 Assessment in Google Classroom or take the printed packet and clear your desk.",
+        "referenceHTML": "<strong>Capstone Artifact #2 Archiving:</strong><br><br>- Complete the 10-question Unit 6 assessment.<br>- Confirm <code class=\"mono\">LastName_U6_RevenueSim_v1</code> and <code class=\"mono\">LastName_U6_PitchDeck_v1</code> are in <code class=\"mono\">Unit6</code>.",
+        "labPrompt": "Complete the 10-question Unit 6 assessment and verify your Unit6 capstone deliverables.",
+        "exitTicket": [
+          {
+            "q": "Which unit begins next on Day 76?",
+            "options": [
+              "Unit 7: How Esports Are Played & Broadcasted",
+              "Unit 1: Everyday Tech Skills",
+              "Unit 2: History of Video Game Technology",
+              "Unit 3: History of the Internet & Multiplayer Networking"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U7D76": {
+        "unit": "Unit 7",
+        "day": "Day 76",
+        "title": "The 'Meta,' Team Roles & Actionable Match Comms",
+        "objective": "Students will define the competitive 'meta' and rewrite vague or reactive voice callouts into concise, actionable team communications.",
+        "bellRinger": "Why is yelling 'Behind you! Over there!' during a match almost useless to a teammate compared to a structured callout?",
+        "referenceHTML": "<strong>Strategy & Clear Comms (Workbook Section 7.1):</strong><br><br>- <strong>Meta (Most Effective Tactics Available):</strong> Dominant strategies, picks, or loadouts shaped by current game balance.<br>- <strong>Actionable Comms:</strong> Concise, calm, directional, and specific (e.g., location, count, status).",
+        "labPrompt": "Rewrite 5 vague/panicked comms into actionable callouts and explain how a balance patch shifts the meta in 2-3 sentences.",
+        "exitTicket": [
+          {
+            "q": "Which example represents clear, actionable in-game communication?",
+            "options": [
+              "One opponent pushing low left tunnel, 50 HP",
+              "Over there! He's cheating!",
+              "Ahhh! Help!",
+              "Silent static"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U7D77": {
+        "unit": "Unit 7",
+        "day": "Day 77",
+        "title": "Lab 7A: Timestamped Tactical VOD Review",
+        "objective": "Students will analyze a 5-minute clip of a scholastic or pro E/E10+ match (Rocket League or Super Smash Bros. Ultimate) and record 3 timestamped (MM:SS) coaching notes.",
+        "bellRinger": "How is VOD review in esports similar to watching game film in football or basketball?",
+        "referenceHTML": "<strong>VOD Review Entry Format (MM:SS):</strong><br><br>1. What happened<br>2. Why it succeeded or failed<br>3. One actionable adjustment for the next round",
+        "labPrompt": "Watch the assigned 5-minute match clip and record 3 timestamped (MM:SS) coaching entries in your VOD review doc.",
+        "driveFilename": "LastName_U7_VODReview_v1",
+        "exitTicket": [
+          {
+            "q": "What three parts are included in each timestamped VOD review entry?",
+            "options": [
+              "What happened, why it succeeded/failed, and one actionable adjustment",
+              "CPU model, GPU VRAM, and PSU wattage",
+              "Invoice number, tax rate, and receipt",
+              "Sprite width, height, and color hex"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U7D78": {
+        "unit": "Unit 7",
+        "day": "Day 78",
+        "title": "Anatomy of a Live Broadcast Crew & Audio Mixing (-6 dB vs. -20 dB)",
+        "objective": "Students will distinguish the duties of the Technical Director, In-Game Observer, Audio Engineer, Play-by-Play Caster, and Color Analyst, and apply proper dB audio staging.",
+        "bellRinger": "If game sound effects and caster microphones are both set to the exact same volume level in OBS Studio, what happens during a loud team fight?",
+        "referenceHTML": "<strong>Broadcast Crew & Audio Staging:</strong><br><br>- <strong>Technical Director (TD):</strong> Operates OBS Studio scenes and scoreboards.<br>- <strong>In-Game Observer:</strong> Controls free-roam spectator camera and HUD.<br>- <strong>Audio Engineer:</strong> Balances levels (caster mics ~ -6 dB to -10 dB; game audio ~ -18 dB to -22 dB) and avoids clipping.<br>- <strong>Play-by-Play vs. Color Analyst:</strong> Fast live action caller vs. strategic/meta analyst.",
+        "labPrompt": "Match 6 live broadcast tasks to crew roles and label an OBS Audio Mixer diagram showing target decibel zones.",
+        "exitTicket": [
+          {
+            "q": "Why is game audio typically mixed lower (around -20 dB) than caster microphones (around -6 dB)?",
+            "options": [
+              "So caster voices remain clear and intelligible above in-game sound effects and explosions",
+              "Because game audio cannot be heard at 0 dB",
+              "To mute the casters",
+              "To turn off the stream"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U7D79": {
+        "unit": "Unit 7",
+        "day": "Day 79",
+        "title": "OBS Studio Fundamentals: Scenes, Sources & Scoreboard Overlays",
+        "objective": "Students will configure OBS Studio with 4 structured broadcast scenes, clean capture sources, and a live scoreboard overlay.",
+        "bellRinger": "Review the Unit 7 Project Rubric (20 Points) and form production squads of 3-4 students (TD, Observer/Gameplay Feed, 2 Shoutcasters).",
+        "referenceHTML": "<strong>4 Required OBS Scenes:</strong><br><br>1. Starting Soon<br>2. Live Match<br>3. Caster Desk<br>4. Post-Match Recap<br>- Include clean sources, transitions, and a live scoreboard overlay.",
+        "labPrompt": "Create your squad's OBS Scene Collection, build all 4 scenes with a live scoreboard overlay, and test transitions.",
+        "exitTicket": [
+          {
+            "q": "How many custom OBS scenes are required for the Unit 7 broadcast project?",
+            "options": ["4 scenes", "1 scene", "12 scenes", "0 scenes"],
+            "correct": 0
+          }
+        ]
+      },
+      "U7D80": {
+        "unit": "Unit 7",
+        "day": "Day 80",
+        "title": "Audio Routing, VDO.Ninja Caster Desk & Shoutcast Scripting",
+        "objective": "Squads will configure clean audio levels in OBS, connect their Caster Desk layout (webcam or avatar overlay via VDO.Ninja), and draft broadcast talking points.",
+        "bellRinger": "What happens if a broadcast goes silent for 8 seconds while the Technical Director switches from Live Match to Caster Desk?",
+        "referenceHTML": "<strong>Audio & Rundown Prep:</strong><br><br>- Verify caster mic levels (~ -6 dB to -10 dB), game audio (~ -18 dB to -22 dB), and zero echo/clipping.<br>- Prepare a 1-page Broadcast Cue Sheet with intros, player tags, meta notes, and recap prompts to avoid dead air.",
+        "labPrompt": "Run a 30-second audio balance check, configure Caster Desk feeds, and draft your 1-page Broadcast Cue Sheet.",
+        "exitTicket": [
+          {
+            "q": "What is 'dead air' in live broadcasting?",
+            "options": [
+              "Unintended silence or gaps in commentary/audio during a broadcast",
+              "A high-speed Ethernet cable",
+              "A 240Hz gaming monitor",
+              "A tournament bracket"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U7D81": {
+        "unit": "Unit 7",
+        "day": "Day 81",
+        "title": "Unit 7 Project Rehearsal: Full 4-Scene Dry Run",
+        "objective": "Production squads will run a timed rehearsal of their live-casted exhibition match, practicing scene switches, live score updates, and caster handoffs.",
+        "bellRinger": "Confirm your OBS recording path, scene order, and microphone levels before starting the rehearsal.",
+        "referenceHTML": "<strong>5-Minute Dry Run Focus:</strong><br><br>- Practice switching across all 4 scenes, updating live scores, and handing off between Play-by-Play and Color Analyst.<br>- Identify audio spikes, transition hiccups, or dead air to fix before recording.",
+        "labPrompt": "Execute a timed 5-minute practice broadcast dry run and note 1 technical or commentary adjustment.",
+        "exitTicket": [
+          {
+            "q": "What should squads fix after the Day 81 rehearsal?",
+            "options": [
+              "Overlay alignment, volume balance, transitions, or caster handoffs",
+              "Delete the OBS profile",
+              "Skip recording day",
+              "Remove scene names"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U7D82": {
+        "unit": "Unit 7",
+        "day": "Day 82",
+        "title": "Unit 7 Project Recording Day: Live 4-Scene OBS Broadcast & 2-Person Shoutcast",
+        "objective": "Production squads will record a polished 5-to-8-minute live-casted exhibition match meeting all scene, audio, and commentary rubric benchmarks.",
+        "bellRinger": "Perform a final readiness check on all 4 scenes, scoreboard sources, mic gain, and game audio levels.",
+        "referenceHTML": "<strong>Recording & Export Standards:</strong><br><br>- Record a 5-to-8-minute live-casted match (<code class=\"mono\">SquadName_U7_Broadcast_v1.mp4</code>).<br>- Save/upload into <code class=\"mono\">EsportsTech_LastName_FirstName/Unit7</code> and submit to Google Classroom.",
+        "labPrompt": "Record your 5-to-8-minute exhibition broadcast, export/upload the video file, and reset OBS profiles and cables.",
+        "driveFilename": "SquadName_U7_Broadcast_v1.mp4",
+        "exitTicket": [
+          {
+            "q": "What is the target duration for the recorded Unit 7 exhibition broadcast?",
+            "options": ["5 to 8 minutes", "30 seconds", "3 hours", "10 seconds"],
+            "correct": 0
+          }
+        ]
+      },
+      "U7D83": {
+        "unit": "Unit 7",
+        "day": "Day 83",
+        "title": "Broadcast Screening & Peer Production Critique",
+        "objective": "Students will watch highlights from classmates' recorded broadcasts and evaluate them against the 20-point Unit 7 Project Rubric.",
+        "bellRinger": "Prepare your Broadcast Critique Card to score Scene Transitions, Audio Mix, and Play-by-Play/Color Analyst synergy.",
+        "referenceHTML": "<strong>Broadcast Critique Criteria:</strong><br><br>- Evaluate scene transitions, decibel balance, scoreboard accuracy, and caster synergy.",
+        "labPrompt": "Watch screening highlights, complete critique cards, and discuss transferable AV/broadcast skills.",
+        "exitTicket": [
+          {
+            "q": "Which production areas are evaluated on the Broadcast Critique Card?",
+            "options": [
+              "Scene transitions, audio mix, and Play-by-Play/Color Analyst synergy",
+              "Spreadsheet pivot tables",
+              "Motherboard soldering",
+              "CSS grid styling"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U7D84": {
+        "unit": "Unit 7",
+        "day": "Day 84",
+        "title": "Unit 7 Review: Strategy, Broadcast Roles & Audio Engineering",
+        "objective": "Students will review competitive meta, VOD review, broadcast crew roles, OBS Studio workflow, and decibel mixing ahead of the Unit 7 Assessment.",
+        "bellRinger": "Quick recall: What does 'META' stand for in competitive gaming, and what is the primary job of a Color Analyst?",
+        "referenceHTML": "<strong>Unit 7 Review Topics:</strong><br><br>- Meta, VOD review, actionable comms, TD vs. Observer, Play-by-Play vs. Color Analyst, OBS Studio, and -6 dB vs. -20 dB mixing.",
+        "labPrompt": "Complete the 10-question Unit 7 review and practice short-answer explanations on decibel staging and callout rewrites.",
+        "exitTicket": [
+          {
+            "q": "What is the primary role of a Color Analyst?",
+            "options": [
+              "Explain strategy, meta decisions, and why plays succeeded or failed",
+              "Operate the building's air conditioning",
+              "Sell tickets at the door",
+              "Repair CRT monitors"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U7D85": {
+        "unit": "Unit 7",
+        "day": "Day 85",
+        "title": "Unit 7 Summative Assessment & Capstone Artifact Check",
+        "objective": "Students will complete the 10-question Unit 7 Assessment and archive their live OBS shoutcast video clip for their Week 18 Capstone Portfolio.",
+        "bellRinger": "Open the Unit 7 Assessment in Google Classroom or take the printed packet and clear your workspace.",
+        "referenceHTML": "<strong>Capstone Artifact #3 Archiving:</strong><br><br>- Complete the 10-question Unit 7 assessment.<br>- Confirm <code class=\"mono\">LastName_U7_VODReview_v1</code> and <code class=\"mono\">SquadName_U7_Broadcast_v1.mp4</code> are in <code class=\"mono\">Unit7</code>.",
+        "labPrompt": "Complete the 10-question Unit 7 assessment and archive your Unit 7 deliverables for your capstone portfolio.",
+        "exitTicket": [
+          {
+            "q": "Which unit begins next on Day 86?",
+            "options": [
+              "Unit 8: Careers in Esports & Tech + Capstone Showcase",
+              "Unit 1: Everyday Tech Skills",
+              "Unit 2: History of Video Game Technology",
+              "Unit 4: History of Video Games & Esports Culture"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U8D86": {
+        "unit": "Unit 8",
+        "day": "Day 86",
+        "title": "Career Mapping Beyond Pro Play & NJ/Regional Pathways",
+        "objective": "Students will map course skills from Units 1-7 to real-world IT, networking, game dev, marketing, and broadcast careers and explore certifications and NJ college/career pathways.",
+        "bellRinger": "Why do broadcast engineers, network technicians, and QA analysts often have longer, more stable careers in the gaming/tech ecosystem than salaried pro players?",
+        "referenceHTML": "<strong>Career & Education Pathways (Workbook Section 8.1):</strong><br><br>- Careers span IT Support/Systems Admin, Network Engineer/NOC Tech, Game/Software Dev & QA, Digital Marketing/Brand Manager, and Broadcast Engineer/AV Producer.<br>- Credentials & NJ Colleges: CompTIA ITF+/A+/Network+, media portfolios, and programs such as Stockton, Rowan, Rider, NJIT, Montclair State, and Seton Hall.",
+        "labPrompt": "Select one career from Section 8.1 and research daily tasks/settings, education/certifications, and NJ/regional salary ranges.",
+        "exitTicket": [
+          {
+            "q": "Which certification or college pathway is highlighted in Unit 8?",
+            "options": [
+              "CompTIA ITF+/A+/Network+ or NJ programs like Stockton, Rowan, Rider, NJIT, Montclair State, and Seton Hall",
+              "Commercial pilot license only",
+              "Marine biology diving license",
+              "Dentistry residency"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U8D87": {
+        "unit": "Unit 8",
+        "day": "Day 87",
+        "title": "Building the Capstone Portfolio Bio, Career Profile & Artifact 1 (Unit 5)",
+        "objective": "Students will initialize their multi-page digital portfolio (Google Sites or GitHub Pages) and complete the Home / Bio + Career Pathway Profile section and Artifact 1 (Unit 5 Playable Game Prototype + QA Bug Log summary).",
+        "bellRinger": "Review the Final Capstone Rubric (40 Points) and the 3 required portfolio sections.",
+        "referenceHTML": "<strong>Capstone Portfolio Setup (40 Points Total):</strong><br><br>- Use privacy-safe naming/identifiers (First Name + Last Initial / gamertag, no personal contact info).<br>- Build Home/Bio, Career Pathway Profile, and Artifact 1 (Unit 5 game prototype + QA bug fix summary).",
+        "labPrompt": "Set up your digital portfolio site and complete the Home/Bio, Career Profile, and Artifact 1.",
+        "driveFilename": "LastName_EsportsCapstone",
+        "exitTicket": [
+          {
+            "q": "What privacy practice should students follow on their capstone portfolio?",
+            "options": [
+              "Use privacy-safe identifiers (such as First Name + Last Initial/gamertag) and avoid personal contact details",
+              "Publish home addresses and phone numbers",
+              "Share passwords publicly",
+              "Leave sections empty"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U8D88": {
+        "unit": "Unit 8",
+        "day": "Day 88",
+        "title": "Project Showcase: Artifact 2 (Unit 6 Pitch Deck) & Artifact 3 (Unit 7 OBS Shoutcast)",
+        "objective": "Students will embed and document Artifact 2 (Unit 6 Go-To-Market or Sponsorship Pitch Deck) and Artifact 3 (Unit 7 Live OBS Shoutcast Video Clip) on their digital portfolio.",
+        "bellRinger": "What context should a visiting parent or administrator read right above or below an embedded video or pitch deck so they understand what they're viewing?",
+        "referenceHTML": "<strong>Embedding & Captions:</strong><br><br>- Embed Artifact 2 (Unit 6 pitch deck) and Artifact 3 (Unit 7 OBS shoutcast clip).<br>- Add 2-3 sentence captions explaining your role and key takeaway, and test access permissions in preview mode.",
+        "labPrompt": "Embed Artifacts 2 and 3, write project captions, and verify preview links and permissions.",
+        "driveFilename": "LastName_EsportsCapstone",
+        "exitTicket": [
+          {
+            "q": "Why should you test embedded artifacts in preview mode on Day 88?",
+            "options": [
+              "To confirm there are zero broken links or access blocks before the showcase",
+              "To delete the embedded files",
+              "To remove captions",
+              "To lower video resolution to 1p"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      "U8D89": {
+        "unit": "Unit 8",
+        "day": "Day 89",
+        "title": "2-Paragraph Semester Reflection & 3-Minute Showcase Rehearsal",
+        "objective": "Students will write a thoughtful 2-paragraph Semester Reflection on technical growth, teamwork, and communication and rehearse a crisp 3-minute Family/Admin Showcase walkthrough.",
+        "bellRinger": "Look back at Day 1's bell ringer or Unit 1's Station Spec Audit: what is one technical or teamwork skill you can do now that you couldn't on Day 1?",
+        "referenceHTML": "<strong>2-Paragraph Reflection & 3-Minute Walkthrough:</strong><br><br>- Paragraph 1: Technical skills gained across hardware, networking, game dev, marketing, and broadcast.<br>- Paragraph 2: Teamwork, comms, tilt control, and skill transfer.<br>- Rehearse a timed 3-minute walkthrough and publish your portfolio URL.",
+        "labPrompt": "Write your 2-paragraph semester reflection, rehearse your 3-minute portfolio walkthrough, and publish/submit your live URL.",
+        "driveFilename": "LastName_U8_CapstonePortfolio",
+        "exitTicket": [
+          {
+            "q": "How long is the rehearsed portfolio walkthrough for the Week 18 showcase?",
+            "options": ["3 minutes", "30 minutes", "15 seconds", "2 hours"],
+            "correct": 0
+          }
+        ]
+      },
+      "U8D90": {
+        "unit": "Unit 8",
+        "day": "Day 90",
+        "title": "Week 18 Family & Admin Capstone Showcase & Course Wrap-Up",
+        "objective": "Students will present a 3-minute portfolio walkthrough during the Week 18 Capstone Showcase and complete final end-of-semester workspace and Drive hygiene.",
+        "bellRinger": "Open your live portfolio page on your workstation and check audio/display readiness for visiting guests.",
+        "referenceHTML": "<strong>Showcase & Final Digital Hygiene:</strong><br><br>- Deliver your 3-minute portfolio walkthrough.<br>- Confirm all 8 unit folders (<code class=\"mono\">Unit1</code>-<code class=\"mono\">Unit8</code>) and your final Capstone portfolio link are organized in <code class=\"mono\">EsportsTech_LastName_FirstName</code>.",
+        "labPrompt": "Present your 3-minute capstone walkthrough, complete peer/guest feedback notes, and finalize your Drive and workspace organization.",
+        "exitTicket": [
+          {
+            "q": "What should be organized in your root drive folder at the end of Day 90?",
+            "options": [
+              "All 8 unit folders (Unit1-Unit8) and your final Capstone portfolio link",
+              "Unlabeled temporary downloads only",
+              "Empty folders",
+              "Deleted project files"
+            ],
+            "correct": 0
+          }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 3. STATE & DYNAMIC ENGINE
+    // =========================================================================
+    let state = {
+      email: localStorage.getItem("esports_email") || "",
+      code: "",
+      step: 0,
+      responses: {
+        bellRinger: "",
+        labText: "",
+        scenarios: {},
+        mc: {}
+      }
+    };
+
+    // Pre-fill saved email & check URL query (?code=U1D2)
+    window.addEventListener("DOMContentLoaded", () => {
+      if (state.email) document.getElementById("studentEmail").value = state.email;
+      const params = new URLSearchParams(window.location.search);
+      const urlCode = params.get("code");
+      if (urlCode) {
+        document.getElementById("assignmentCode").value = urlCode.toUpperCase();
+        if (state.email) launchLesson();
+      }
+    });
+
+    function launchLesson() {
+      const email = document.getElementById("studentEmail").value.trim();
+      const code = document.getElementById("assignmentCode").value.trim().toUpperCase();
+      const err = document.getElementById("gateError");
+
+      if (!email || !email.includes("@")) {
+        err.textContent = "Please enter a valid school email address.";
+        err.style.display = "block";
+        return;
+      }
+      if (!CURRICULUM[code]) {
+        err.innerHTML = `Code <strong>${code || "BLANK"}</strong> not found. Available demo codes: <strong>U1D1</strong>, <strong>U1D2</strong>.`;
+        err.style.display = "block";
+        return;
+      }
+
+      err.style.display = "none";
+      state.email = email;
+      state.code = code;
+      state.step = 0;
+      state.responses = { bellRinger: "", labText: "", scenarios: {}, mc: {} };
+      localStorage.setItem("esports_email", email);
+
+      document.getElementById("gateScreen").style.display = "none";
+      document.getElementById("workspace").style.display = "grid";
+      document.getElementById("bubbleBar").style.display = "flex";
+      document.getElementById("switchBtn").style.display = "inline-block";
+      document.getElementById("activeCodeBadge").textContent = `${code} // ${CURRICULUM[code].day.toUpperCase()}`;
+      document.getElementById("studentTag").textContent = email;
+      document.getElementById("scoreBanner").style.display = "none";
+
+      renderStep();
+    }
+
+    function switchAssignment() {
+      document.getElementById("workspace").style.display = "none";
+      document.getElementById("bubbleBar").style.display = "none";
+      document.getElementById("switchBtn").style.display = "none";
+      document.getElementById("gateScreen").style.display = "flex";
+    }
+
+    function goStep(stepIndex) {
+      saveCurrentInputs();
+      state.step = stepIndex;
+      renderStep();
+    }
+
+    function prevStep() {
+      if (state.step > 0) goStep(state.step - 1);
+    }
+
+    function nextOrSubmit() {
+      saveCurrentInputs();
+      if (state.step < 3) {
+        goStep(state.step + 1);
+      } else {
+        submitAndGrade();
+      }
+    }
+
+    function saveCurrentInputs() {
+      const br = document.getElementById("brInput");
+      if (br) state.responses.bellRinger = br.value;
+      const lt = document.getElementById("labTextInput");
+      if (lt) state.responses.labText = lt.value;
+    }
+
+    function renderStep() {
+      const lesson = CURRICULUM[state.code];
+      const bubbles = document.querySelectorAll(".bubble");
+      bubbles.forEach((b, idx) => {
+        b.classList.remove("active");
+        if (idx < state.step) b.classList.add("done");
+        if (idx === state.step) b.classList.add("active");
+      });
+
+      document.getElementById("lessonTitle").textContent = `${lesson.day}: ${lesson.title}`;
+      document.getElementById("objectiveBox").innerHTML = `<strong>Objective:</strong> ${lesson.objective}`;
+      document.getElementById("prevBtn").style.visibility = state.step === 0 ? "hidden" : "visible";
+      document.getElementById("nextBtn").textContent = state.step === 3 ? "Submit & Grade ✓" : "Continue →";
+
+      const left = document.getElementById("leftDynamicContent");
+      const right = document.getElementById("rightDynamicContent");
+      const tag = document.getElementById("stepTag");
+
+      if (state.step === 0) {
+        tag.textContent = "STEP 1 OF 4 // BELL RINGER WARM-UP";
+        left.innerHTML = `<div class="ref-text"><strong>Prompt:</strong><br>${lesson.bellRinger}</div>`;
+        right.innerHTML = `
+          <div class="work-card">
+            <h3>Your Warm-Up Response</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted);">Answer in 1–3 complete sentences before we start the mini-lesson.</p>
+            <textarea id="brInput" placeholder="Type your answer here...">${state.responses.bellRinger}</textarea>
+          </div>`;
+      } else if (state.step === 1) {
+        tag.textContent = "STEP 2 OF 4 // VIDEO HOOK & WORKBOOK REFERENCE";
+        left.innerHTML = `
+          ${lesson.videoUrl ? `<iframe class="video-frame" src="${lesson.videoUrl}" allowfullscreen></iframe>` : ""}
+          <div class="ref-text">${lesson.referenceHTML}</div>`;
+        right.innerHTML = `
+          <div class="work-card">
+            <h3>Reference Check</h3>
+            <p style="color:var(--text-muted); line-height:1.6;">Watch the video clip and read the Student Workbook Reference section on the left. Click <strong>Continue</strong> when you are ready for today's lab activity.</p>
+          </div>`;
+      } else if (state.step === 2) {
+        tag.textContent = "STEP 3 OF 4 // GUIDED LAB & WORKBOOK ACTIVITY";
+        left.innerHTML = `<div class="ref-text">${lesson.referenceHTML}</div>`;
+
+        if (lesson.labScenarios) {
+          let html = `<div class="work-card"><h3>Hardware Triage Scenarios</h3>`;
+          lesson.labScenarios.forEach((sc, i) => {
+            const savedVal = state.responses.scenarios[i] || "";
+            html += `
+              <div class="scenario-row">
+                <div><strong>${i + 1}.</strong> ${sc.prompt}</div>
+                <select onchange="state.responses.scenarios[${i}] = this.value">
+                  <option value="">-- Select Component --</option>
+                  ${sc.options.map(opt => `<option value="${opt}" ${savedVal === opt ? "selected" : ""}>${opt}</option>`).join("")}
+                </select>
+              </div>`;
+          });
+          html += `</div>`;
+          right.innerHTML = html;
+        } else {
+          right.innerHTML = `
+            <div class="work-card">
+              <h3>Lab Deliverable</h3>
+              <p style="margin-bottom:0.75rem;">${lesson.labPrompt}</p>
+              ${lesson.driveFilename ? `<p class="mono" style="font-size:0.85rem; color:var(--accent-glow); margin-bottom:0.75rem;">Filename: ${lesson.driveFilename}</p>` : ""}
+              <textarea id="labTextInput" placeholder="Paste Google Doc share link or type lab notes...">${state.responses.labText}</textarea>
+            </div>`;
+        }
+      } else if (state.step === 3) {
+        tag.textContent = "STEP 4 OF 4 // EXIT TICKET & AUTO-GRADE";
+        left.innerHTML = `<div class="ref-text"><strong>Submission Ready:</strong> Complete the exit ticket questions on the right to log your daily work and score to the gradebook.</div>`;
+        let html = `<div class="work-card"><h3>Exit Ticket Check</h3>`;
+        lesson.exitTicket.forEach((item, qIdx) => {
+          html += `<div class="scenario-row"><p style="font-weight:600; margin-bottom:0.5rem;">${qIdx + 1}. ${item.q}</p>`;
+          item.options.forEach((opt, oIdx) => {
+            const checked = state.responses.mc[qIdx] === oIdx ? "checked" : "";
+            html += `
+              <label class="mc-option">
+                <input type="radio" name="q_${qIdx}" ${checked} onchange="state.responses.mc[${qIdx}] = ${oIdx}">
+                <span>${opt}</span>
+              </label>`;
+          });
+          html += `</div>`;
+        });
+        html += `</div>`;
+        right.innerHTML = html;
+      }
+    }
+
+    // =========================================================================
+    // 4. AUTO-GRADING & GOOGLE SHEETS SUBMISSION
+    // =========================================================================
+    async function submitAndGrade() {
+      const lesson = CURRICULUM[state.code];
+      let earned = 0;
+      let possible = lesson.exitTicket.length;
+
+      // Grade Exit Ticket MC
+      lesson.exitTicket.forEach((item, idx) => {
+        if (state.responses.mc[idx] === item.correct) earned++;
+      });
+
+      // Grade Lab Scenarios if present
+      if (lesson.labScenarios) {
+        possible += lesson.labScenarios.length;
+        lesson.labScenarios.forEach((sc, idx) => {
+          if (state.responses.scenarios[idx] === sc.correct) earned++;
+        });
+      }
+
+      const pct = Math.round((earned / possible) * 100);
+      const banner = document.getElementById("scoreBanner");
+      banner.style.display = "block";
+      banner.innerHTML = `✅ Submitted! Auto-Graded Score: ${earned}/${possible} (${pct}%) — Syncing to Gradebook...`;
+
+      document.querySelectorAll(".bubble")[3].classList.add("done");
+
+      const payload = {
+        timestamp: new Date().toISOString(),
+        email: state.email,
+        assignmentCode: state.code,
+        lessonTitle: lesson.title,
+        scoreEarned: earned,
+        scorePossible: possible,
+        percentage: pct,
+        bellRinger: state.responses.bellRinger,
+        labWork: lesson.labScenarios ? JSON.stringify(state.responses.scenarios) : state.responses.labText
+      };
+
+      if (APPS_SCRIPT_URL.startsWith("http")) {
+        try {
+          await fetch(APPS_SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          banner.innerHTML = `✅ Recorded in Google Sheets! Score: ${earned}/${possible} (${pct}%)`;
+        } catch (e) {
+          banner.innerHTML = `⚠️ Graded (${earned}/${possible}), but network sync failed. Screenshot this screen.`;
+        }
+      } else {
+        banner.innerHTML = `✅ Local Demo Graded: ${earned}/${possible} (${pct}%). Paste your Apps Script URL in index.html to enable live Google Sheet logging.`;
+      }
+    }
+
+    // =========================================================================
+    // 5. PROMETHEAN BOARD SLIDE MODE & PACING TIMER
+    // =========================================================================
+    let timerSeconds = 300;
+    let timerInterval = null;
+
+    function toggleBoardMode() {
+      document.body.classList.toggle("board-mode");
+      const active = document.body.classList.contains("board-mode");
+      document.getElementById("boardBtn").textContent = active ? "💻 Student View" : "📺 Board Mode";
+    }
+
+    function setTimer(mins) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      document.getElementById("timerToggleBtn").textContent = "Start";
+      timerSeconds = mins * 60;
+      updateTimerDisplay();
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById("timerToggleBtn");
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btn.textContent = "Resume";
+      } else {
+        btn.textContent = "Pause";
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            updateTimerDisplay();
+          } else {
+            clearInterval(timerInterval);
+          }
+        }, 1000);
+      }
+    }
+
+    function updateTimerDisplay() {
+      const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+      const s = String(timerSeconds % 60).padStart(2, "0");
+      document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+    }
+  </script>
+</body>
+</html>
